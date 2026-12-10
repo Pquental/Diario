@@ -93,12 +93,16 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute
 .list{display:flex;flex-direction:column}
 .list .li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .list .li:first-child{border-top:0}
-.chart{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:150px;position:relative;margin-top:8px}
-.chart .col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px;min-width:0}
-.chart .col i{display:block;width:100%;max-width:34px;border-radius:6px 6px 0 0;background:var(--accent);min-height:2px}
-.chart .col i.over{background:var(--over)}
-.chart .col span{font-size:11px;color:var(--muted)}
-.chart .line{position:absolute;left:0;right:0;border-top:2px dashed var(--muted);opacity:.7}
+.plot{position:relative;display:flex;align-items:flex-end;gap:8px;margin-top:10px;border-bottom:1px solid var(--line)}
+.plot .bcol{flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center}
+.plot .bcol i{display:block;width:100%;max-width:34px;border-radius:6px 6px 0 0;background:var(--accent)}
+.plot .bcol i.over{background:var(--over)}
+.plot .line{position:absolute;left:0;right:0;border-top:2px dashed var(--muted);opacity:.7;pointer-events:none}
+.labs{display:flex;gap:8px;margin-top:4px}
+.labs .lcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted)}
+.wb{width:100%;border-collapse:collapse;font-size:13px}
+.wb th{font-weight:600;color:var(--muted);text-align:left;padding:6px 8px 6px 0;white-space:nowrap}
+.wb td{padding:8px 8px 8px 0;border-top:1px solid var(--line);white-space:nowrap}
 .thumb{width:100%;max-height:220px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
 .lock{min-height:80vh;display:flex;flex-direction:column;justify-content:center;gap:12px;max-width:360px;margin:0 auto}
 .msg{padding:10px 12px;border-radius:10px;background:var(--field);border:1px solid var(--line);font-size:13px}
@@ -341,10 +345,18 @@ function editorHtml(){
     <div class="small muted">Cada refeição conta uma vez só. Salvar de novo substitui o registro anterior.</div></div>`;
 }
 function srcPill(s){return s==='foto'?'<span class="pill warn">estimado por foto</span>':s==='manual'?'<span class="pill off">manual</span>':'<span class="pill off">tabela</span>'}
+function wbCard(){
+  const w=curDay().wellbeing||{};
+  const chips=key=>[1,2,3,4,5].map(n=>`<button class="chip ${w[key]===n?'on':''}" data-act="setWb" data-arg="${key}:${n}" aria-pressed="${w[key]===n}">${n}</button>`).join('');
+  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Como estou hoje</h2>
+    <label>Horas de sono (da última noite)<input type="number" inputmode="decimal" min="0" max="24" step="0.5" value="${w.sleep==null?'':w.sleep}" data-chg="wbSleep" placeholder="ex.: 6,5"></label>
+    <div><div class="small muted" style="margin-bottom:6px">Qualidade do sono (1 ruim, 5 ótima)</div><div class="chips">${chips('sleepQ')}</div></div>
+    <div><div class="small muted" style="margin-bottom:6px">Estresse hoje (1 calmo, 5 muito estresse)</div><div class="chips">${chips('stress')}</div></div></div>`;
+}
 function viewHoje(){
   const day=curDay(),t=dayTotals(day);
   const extras=day.extras.length?`<div class="card"><h2>Fora do plano</h2><div class="list" style="margin-top:6px">${day.extras.map(e=>`<div class="li"><div class="grow"><div>${esc(e.name)}</div><div class="small muted">${e.g?esc(r0(e.g))+' g · ':''}${srcPill(e.src)}</div></div><b class="num">${r0(e.kcal)} kcal</b><button class="btn sm ghost" data-act="delExtra" data-arg="${esc(e.id)}" aria-label="Remover ${esc(e.name)}">Remover</button></div>`).join('')}</div></div>`:'';
-  return dateBar()+summaryCard(t)+MEALS.map(mealCard).join('')+extras+
+  return dateBar()+summaryCard(t)+MEALS.map(mealCard).join('')+extras+wbCard()+
     `<button class="btn primary" data-act="tab" data-arg="add">+ Adicionar algo que comi</button>`;
 }
 function targetSelect(){
@@ -381,7 +393,8 @@ function weekReport(keys){
     if(has){bal+=t.kcal-T.kcal;n++}
     const dt=fromKey(k).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
     const ex=d.extras.length?` | fora do plano: ${d.extras.map(e=>e.name+' '+r0(e.kcal)+' kcal').join(', ')}`:'';
-    return has?`${dt}: ${r0(t.kcal)} kcal (meta ${T.kcal}), proteína ${r0(t.p)} g, carbo ${r0(t.c)} g, gordura ${r0(t.f)} g${ex}`:`${dt}: sem registro`}).join('\n');
+    const w=d.wellbeing||{};const wb=[w.sleep!=null?'sono '+w.sleep+' h':'',w.sleepQ?'qualidade '+w.sleepQ+'/5':'',w.stress?'estresse '+w.stress+'/5':''].filter(Boolean).join(', ');
+    return has?`${dt}: ${r0(t.kcal)} kcal (meta ${T.kcal}), proteína ${r0(t.p)} g, carbo ${r0(t.c)} g, gordura ${r0(t.f)} g${wb?' | '+wb:''}${ex}`:`${dt}: sem registro${wb?' | '+wb:''}`}).join('\n');
   return `Resumo de ${fromKey(keys[0]).toLocaleDateString('pt-BR')} a ${fromKey(keys[6]).toLocaleDateString('pt-BR')}\n${lines}\nSaldo dos ${n} dias registrados: ${bal>=0?'+':''}${r0(bal)} kcal em relação à meta.`;
 }
 function viewSemana(){
@@ -389,13 +402,20 @@ function viewSemana(){
   const T=cfg().targets;const rows=keys.map(k=>({k,t:dayTotals(S.days[k]),has:Object.keys(S.days[k].meals).length||S.days[k].extras.length}));
   const max=Math.max(T.kcal*1.25,...rows.map(r=>r.t.kcal),1);
   let bal=0,n=0;rows.forEach(r=>{if(r.has){bal+=r.t.kcal-T.kcal;n++}});
-  const bars=rows.map(r=>`<div class="col"><i class="${r.t.kcal>T.kcal?'over':''}" style="height:${r.has?Math.max(2,r.t.kcal/max*100):0}%"></i><span class="num">${r.has?r0(r.t.kcal):'–'}</span><span>${esc(fromKey(r.k).toLocaleDateString('pt-BR',{weekday:'narrow'}))}</span></div>`).join('');
+  const PH=120;
+  const bars=rows.map(r=>`<div class="bcol"><i class="${r.t.kcal>T.kcal?'over':''}" style="height:${r.has?Math.max(2,Math.round(r.t.kcal/max*PH)):0}px"></i></div>`).join('');
+  const labs=rows.map(r=>`<div class="lcol"><span class="num">${r.has?r0(r.t.kcal):'–'}</span><span>${esc(fromKey(r.k).toLocaleDateString('pt-BR',{weekday:'narrow'}))}</span></div>`).join('');
   const rep=weekReport(keys);
+  const trs=rows.map(r=>{const w=S.days[r.k].wellbeing||{};
+    return `<tr><td>${esc(fromKey(r.k).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit'}))}</td><td class="num">${w.sleep!=null?w.sleep+' h':'–'}</td><td class="num">${w.sleepQ?w.sleepQ+'/5':'–'}</td><td class="num">${w.stress?w.stress+'/5':'–'}</td><td class="num">${r.has?r0(r.t.c)+' g':'–'}</td><td class="num">${r.has?r0(r.t.kcal):'–'}</td></tr>`}).join('');
+  const wbTable=`<div class="card"><h2>Sono, estresse e comida</h2><div style="overflow-x:auto;margin-top:8px"><table class="wb"><thead><tr><th>Dia</th><th>Sono</th><th>Qualid.</th><th>Estresse</th><th>Carbo</th><th>kcal</th></tr></thead><tbody>${trs}</tbody></table></div>
+    <div class="small muted" style="margin-top:8px">Com 2 a 3 semanas de registros, dá para olhar se nos dias de sono curto ou mais estresse o carboidrato sobe.</div></div>`;
   return dateBar()+`<div class="card"><h2>Semana até ${esc(fromKey(S.date).toLocaleDateString('pt-BR',{day:'numeric',month:'short'}))}</h2>
     <div class="row between" style="margin-top:8px"><span class="muted small">Meta diária ${T.kcal} kcal</span>
     <b class="${bal>0?'status over':'status'}">${n?(bal>0?`+${r0(bal)} kcal acima`:`${r0(Math.abs(bal))} kcal abaixo`):'sem registros'}</b></div>
-    <div class="chart" role="img" aria-label="Calorias por dia na semana"><div class="line" style="bottom:calc(${T.kcal/max*100}% * 1 + 28px - 0px)"></div>${bars}</div>
+    <div role="img" aria-label="Calorias por dia na semana"><div class="plot" style="height:${PH}px"><div class="line" style="bottom:${Math.round(T.kcal/max*PH)}px"></div>${bars}</div><div class="labs">${labs}</div></div>
     <div class="small muted" style="margin-top:6px">A linha tracejada é a meta. Barras vermelhas passaram da meta.</div></div>
+    ${wbTable}
     <div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Relatório para a nutricionista</h2>
     <textarea id="rep" readonly>${esc(rep)}</textarea>
     <button class="btn primary" data-act="copyReport">Copiar relatório</button><div id="repmsg" class="small muted"></div></div>`;
@@ -466,6 +486,10 @@ const act={
     await persistDay(S.date);S.openMeal=null;render();
   },
   async clearMeal(){delete curDay().meals[S.draft.meal];await persistDay(S.date);S.openMeal=null;render()},
+  async setWb(arg){
+    const p=arg.split(':'),k=p[0],v=+p[1],d=curDay();d.wellbeing=d.wellbeing||{};
+    d.wellbeing[k]=d.wellbeing[k]===v?null:v;await persistDay(S.date);render();
+  },
   async delExtra(id){const d=curDay();d.extras=d.extras.filter(e=>e.id!==id);await persistDay(S.date);render()},
   addMode(m){S.addMode=m;render()},
   async saveFood(){
@@ -520,6 +544,10 @@ document.addEventListener('change',e=>{
       Object.keys(j.data).forEach(k=>{if(k.indexOf('diario:')===0)localStorage.setItem(k,j.data[k])});
       msg.textContent='Backup restaurado. Reabrindo…';setTimeout(()=>location.reload(),700);
     }).catch(()=>{msg.textContent='Esse arquivo não parece um backup do diário.'});
+  }
+  else if(k==='wbSleep'){
+    const d=curDay();d.wellbeing=d.wellbeing||{};const v=num(t.value);d.wellbeing.sleep=t.value.trim()===''?null:Math.min(24,v);
+    persistDay(S.date).then(render);
   }
   else if(k==='target'){S.target=t.value;render()}
 
