@@ -110,122 +110,261 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:360px){.two{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:no-preference){.bar>i{transition:width .3s}}
+
+.appbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.appbar>b{font-family:var(--display);font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.langwrap{position:relative;flex:none}
+.langbtn{display:flex;align-items:center;gap:4px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:20px;background:var(--surface);font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
+.langbtn .caret{font-size:11px;color:var(--muted)}
+.langmenu{position:absolute;right:0;top:46px;z-index:30;min-width:170px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.langmenu button{display:flex;align-items:center;gap:10px;padding:10px;border:0;background:transparent;border-radius:8px;font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer}
+.langmenu button.on{background:var(--accent-soft);font-weight:600}
+.langmenu .fl{font-size:22px}
 </style>
 </head><body>
-<div id="app"><div class="wrap"><div class="card muted">Carregando…</div></div></div>
+<div id="app"><div class="wrap"><div class="card muted">…</div></div></div>
 <script>
 "use strict";
-/* ---------- Tabela de alimentos (valores aproximados por 100 g) ----------
-   [nome, kcal, proteína g, carboidrato g, gordura g]
-   Valores típicos de tabelas padrão (TACO, McCance and Widdowson, USDA). Confira com o rótulo quando tiver a embalagem. */
-const FOODS={
-  whey:['Whey protein vegano',380,75,8,6],
-  ovo:['Ovo (mexido, cozido ou omelete)',143,12.6,0.7,9.5],
-  milbona:['Iogurte proteico Milbona (sachê 200 g)',83,12.5,6.5,0.2],
-  arlapote:['Iogurte proteico Arla (pote)',60,10,4.5,0.3],
-  gregozero:['Iogurte grego zero gordura',55,10,3.8,0.2],
-  aveia:['Aveia em flocos sem glúten',389,16.9,66,6.9],
-  pao:['Pão sem glúten ou sourdough',250,7,49,2],
-  linhaca:['Farinha de linhaça',534,18,29,42],
-  chia:['Chia',486,17,42,31],
-  mirtilo:['Mirtilo (blueberry)',57,0.7,14.5,0.3],
-  morango:['Morango',32,0.7,7.7,0.3],
-  banana:['Banana',89,1.1,22.8,0.3],
-  amora:['Amora preta',43,1.4,9.6,0.5],
-  avocado:['Avocado (abacate)',160,2,8.5,14.7],
-  mussarela:['Queijo mozzarela',280,22,2.2,22],
-  prato:['Queijo prato',360,25,1.5,28],
-  ricota:['Ricota light',115,11,3,6],
-  cream:['Cream cheese light',115,7.5,4,8],
-  azeite:['Azeite extra virgem',884,0,0,100],
-  salada:['Salada de folhas',15,1.4,2.2,0.2],
-  mixveg:['Mix de vegetais (brócolis, cenoura, vagem, abobrinha, berinjela)',35,2,6,0.3],
-  mostarda:['Mostarda',66,4,5.8,4],
-  frango:['Filé de frango grelhado',165,31,0,3.6],
-  carne:['Carne magra grelhada',190,28,0,8],
-  tilapia:['Filé de tilápia grelhado',128,26,0,2.7],
-  salmao:['Salmão grelhado',208,22,0,13],
-  porco:['Bisteca de porco grelhada',210,27,0,11],
-  arroz:['Arroz branco cozido',130,2.7,28,0.3],
-  batata:['Batata inglesa cozida',87,1.9,20,0.1],
-  batatadoce:['Batata-doce cozida',90,2,21,0.2],
-  macarrao:['Macarrão cozido',158,5.8,31,0.9],
-  amendoa:['Amêndoa',579,21,22,50],
-  avela:['Avelã',628,15,17,61],
-  caju:['Castanha de caju',553,18,30,44],
-  mixcast:['Mix de castanhas',600,15,20,54],
-  mixsem:['Mix de sementes (chia, abóbora e girassol)',560,22,18,45],
-  /* itens comuns fora do plano */
-  maca:['Maçã',52,0.3,14,0.2],
-  laranja:['Laranja',47,0.9,12,0.1],
-  leite:['Leite semidesnatado',46,3.4,4.8,1.7],
-  paofrances:['Pão francês',300,9,58,3],
-  feijao:['Feijão cozido',77,4.8,14,0.5],
-  manteiga:['Manteiga',717,0.9,0.1,81],
-  cheddar:['Queijo cheddar',400,25,1.3,33],
-  pizza:['Pizza (mussarela)',270,11,33,10],
-  batfrita:['Batata frita',312,3.4,41,15],
-  chocolate:['Chocolate ao leite',535,7.7,59,30],
-  biscoito:['Biscoito recheado',480,5,70,20],
-  cerveja:['Cerveja',43,0.5,3.6,0],
-  vinho:['Vinho tinto',83,0.1,2.6,0]
+/* ---------- idiomas ---------- */
+const LANGS=[
+  {c:'pt',flag:'🇧🇷',name:'Português',loc:'pt-BR'},
+  {c:'en',flag:'🇬🇧',name:'English',loc:'en-GB'},
+  {c:'es',flag:'🇪🇸',name:'Español',loc:'es-ES'}];
+let LI=0;
+function detectLang(){
+  let s=null;try{s=localStorage.getItem('diario:lang')}catch(e){}
+  if(!s){const n=String(navigator.language||'pt').slice(0,2).toLowerCase();s=(n==='pt'||n==='es')?n:'en'}
+  const i=LANGS.findIndex(l=>l.c===s);return i<0?0:i;
+}
+/* Textos da tela: [português, inglês, espanhol] */
+const UI={
+  app:['Meu Diário Alimentar','My Food Diary','Mi Diario de Alimentación'],
+  lang_title:['Idioma','Language','Idioma'],
+  today:['Hoje','Today','Hoy'],
+  nav_add:['Adicionar','Add','Añadir'],nav_week:['Semana','Week','Semana'],nav_set:['Ajustes','Settings','Ajustes'],
+  nav_aria:['Seções','Sections','Secciones'],
+  back_today:['Voltar para hoje','Back to today','Volver a hoy'],
+  prev:['Dia anterior','Previous day','Día anterior'],next:['Próximo dia','Next day','Día siguiente'],
+  kcal_over:['{n} kcal acima da meta','{n} kcal over target','{n} kcal por encima de la meta'],
+  kcal_left:['Faltam {n} kcal','{n} kcal left','Faltan {n} kcal'],
+  protein:['Proteína','Protein','Proteína'],carb:['Carboidrato','Carbohydrate','Carbohidrato'],fat:['Gordura','Fat','Grasa'],
+  pending:['Pendente','Pending','Pendiente'],logged:['Registrada','Logged','Registrada'],
+  not_logged:['Ainda não registrada','Not logged yet','Aún sin registrar'],
+  meal_sum:['{k} kcal · {p} g de proteína','{k} kcal · {p} g protein','{k} kcal · {p} g de proteína'],
+  btn_register:['Registrar','Log','Registrar'],btn_edit:['Editar','Edit','Editar'],btn_close:['Fechar','Close','Cerrar'],
+  presets_title:['Atalhos do plano','Plan shortcuts','Atajos del plan'],
+  grams:['Gramas','Grams','Gramos'],didnt_eat:['Não comi','Skipped','No comí'],
+  meal_total:['Total da refeição','Meal total','Total de la comida'],
+  save_meal:['Salvar refeição','Save meal','Guardar comida'],clear:['Limpar','Clear','Borrar'],
+  once_note:['Cada refeição conta uma vez só. Salvar de novo substitui o registro anterior.','Each meal counts only once. Saving again replaces the earlier entry.','Cada comida cuenta una sola vez. Guardar de nuevo reemplaza el registro anterior.'],
+  off_plan:['Fora do plano','Off plan','Fuera del plan'],
+  src_manual:['manual','manual','manual'],src_table:['tabela','table','tabla'],
+  remove:['Remover','Remove','Quitar'],
+  add_something:['+ Adicionar algo que comi','+ Add something I ate','+ Añadir algo que comí'],
+  wb_title:['Como estou hoje','How I am today','Cómo estoy hoy'],
+  wb_sleep:['Horas de sono (da última noite)','Hours of sleep (last night)','Horas de sueño (anoche)'],
+  wb_sleep_ph:['ex.: 6,5','e.g. 6.5','p. ej.: 6,5'],
+  wb_sleepq:['Qualidade do sono (1 ruim, 5 ótima)','Sleep quality (1 poor, 5 great)','Calidad del sueño (1 mala, 5 excelente)'],
+  wb_stress:['Estresse hoje (1 calmo, 5 muito estresse)','Stress today (1 calm, 5 very stressed)','Estrés hoy (1 tranquilo, 5 mucho estrés)'],
+  save_as:['Salvar como','Save as','Guardar como'],
+  as_extra:['Extra, fora do plano','Extra, off plan','Extra, fuera del plan'],
+  replace_meal:['Substituir o registro de: {m}','Replace the entry for: {m}','Reemplazar el registro de: {m}'],
+  replace_note:['Isto troca o que estava registrado nessa refeição, em vez de somar por cima.','This replaces what was logged for that meal instead of adding on top.','Esto reemplaza lo registrado en esa comida en lugar de sumar encima.'],
+  mode_food:['Alimento','Food','Alimento'],mode_manual:['Só calorias','Calories only','Solo calorías'],
+  food_table:['Alimento da tabela','Food from the table','Alimento de la tabla'],
+  food_label:['Alimento','Food','Alimento'],
+  grams_ml:['Gramas (ou ml)','Grams (or ml)','Gramos (o ml)'],
+  ph_100:['ex.: 100','e.g. 100','p. ej.: 100'],
+  save_day:['Salvar no dia','Save to the day','Guardar en el día'],
+  food_note:['Valores aproximados por 100 g. Se tiver a embalagem, use “Só calorias” com os números do rótulo.','Approximate values per 100 g. If you have the packaging, use “Calories only” with the label numbers.','Valores aproximados por 100 g. Si tienes el envase, usa “Solo calorías” con los números de la etiqueta.'],
+  manual_title:['Só calorias','Calories only','Solo calorías'],
+  what_ate:['O que você comeu','What you ate','Qué comiste'],
+  ph_cake:['ex.: fatia de bolo','e.g. slice of cake','p. ej.: trozo de tarta'],
+  calories_kcal:['Calorias (kcal)','Calories (kcal)','Calorías (kcal)'],
+  protein_g:['Proteína (g)','Protein (g)','Proteína (g)'],carb_g:['Carboidrato (g)','Carbohydrate (g)','Carbohidrato (g)'],fat_g:['Gordura (g)','Fat (g)','Grasa (g)'],
+  no_name:['Sem nome','Unnamed','Sin nombre'],
+  week_until:['Semana até {d}','Week up to {d}','Semana hasta {d}'],
+  daily_goal:['Meta diária {n} kcal','Daily target {n} kcal','Meta diaria {n} kcal'],
+  bal_over:['+{n} kcal acima','+{n} kcal over','+{n} kcal por encima'],
+  bal_under:['{n} kcal abaixo','{n} kcal under','{n} kcal por debajo'],
+  bal_none:['sem registros','no entries','sin registros'],
+  chart_aria:['Calorias por dia na semana','Calories per day this week','Calorías por día de la semana'],
+  chart_note:['A linha tracejada é a meta. Barras vermelhas passaram da meta.','The dashed line is the target. Red bars went over the target.','La línea de puntos es la meta. Las barras rojas superaron la meta.'],
+  loading_week:['Carregando a semana…','Loading the week…','Cargando la semana…'],
+  loading:['Carregando…','Loading…','Cargando…'],
+  wb_table_title:['Sono, estresse e comida','Sleep, stress and food','Sueño, estrés y comida'],
+  th_day:['Dia','Day','Día'],th_sleep:['Sono','Sleep','Sueño'],th_q:['Qualid.','Quality','Calidad'],th_stress:['Estresse','Stress','Estrés'],th_carb:['Carbo','Carbs','Carbo'],
+  wb_note:['Com 2 a 3 semanas de registros, dá para olhar se nos dias de sono curto ou mais estresse o carboidrato sobe.','With 2 to 3 weeks of entries you can check whether carbs go up on days with short sleep or more stress.','Con 2 a 3 semanas de registros se puede ver si los días de poco sueño o más estrés sube el carbohidrato.'],
+  report_title:['Relatório para a nutricionista','Report for the nutritionist','Informe para la nutricionista'],
+  copy_report:['Copiar relatório','Copy report','Copiar informe'],
+  copied:['Relatório copiado. Cole no WhatsApp ou no e-mail.','Report copied. Paste it into WhatsApp or an email.','Informe copiado. Pégalo en WhatsApp o en un correo.'],
+  selected:['Selecionei o texto. Toque e segure para copiar.','I selected the text. Touch and hold to copy.','He seleccionado el texto. Mantén pulsado para copiar.'],
+  rep_head:['Resumo de {a} a {b}','Summary from {a} to {b}','Resumen del {a} al {b}'],
+  rep_day:['{d}: {k} kcal (meta {t}), proteína {p} g, carbo {c} g, gordura {f} g{wb}{ex}','{d}: {k} kcal (target {t}), protein {p} g, carbs {c} g, fat {f} g{wb}{ex}','{d}: {k} kcal (meta {t}), proteína {p} g, carbo {c} g, grasa {f} g{wb}{ex}'],
+  rep_none:['{d}: sem registro{wb}','{d}: no entries{wb}','{d}: sin registro{wb}'],
+  rep_off:[' | fora do plano: {x}',' | off plan: {x}',' | fuera del plan: {x}'],
+  rep_sleep:['sono {h} h','sleep {h} h','sueño {h} h'],rep_q:['qualidade {n}/5','quality {n}/5','calidad {n}/5'],rep_stress:['estresse {n}/5','stress {n}/5','estrés {n}/5'],
+  rep_bal:['Saldo dos {n} dias registrados: {s} kcal em relação à meta.','Balance over the {n} logged days: {s} kcal compared with the target.','Saldo de los {n} días registrados: {s} kcal respecto a la meta.'],
+  goals_title:['Metas do dia','Daily targets','Metas del día'],
+  goals_note:['Metas iniciais de exemplo. Ajuste conforme a orientação do seu profissional de saúde.','Example starting targets. Adjust them following your health professional’s advice.','Metas iniciales de ejemplo. Ajústalas según la orientación de tu profesional de la salud.'],
+  save_goals:['Salvar metas','Save targets','Guardar metas'],
+  times_title:['Horários das refeições','Meal times','Horarios de las comidas'],
+  save_times:['Salvar horários','Save times','Guardar horarios'],
+  pwd_title:['Senha do app','App password','Contraseña de la app'],
+  pwd_on:['A senha está ativa. O app pede a senha ao abrir e depois de alguns minutos fora.','The password is on. The app asks for it on opening and after a few minutes away.','La contraseña está activa. La app la pide al abrir y tras unos minutos fuera.'],
+  pwd_off:['Sem senha ainda. Crie uma para travar o app ao abrir.','No password yet. Create one to lock the app when it opens.','Aún sin contraseña. Crea una para bloquear la app al abrir.'],
+  pwd_new:['Nova senha','New password','Nueva contraseña'],
+  pwd_create_label:['Senha (mínimo 4 caracteres)','Password (at least 4 characters)','Contraseña (mínimo 4 caracteres)'],
+  pwd_change:['Trocar senha','Change password','Cambiar contraseña'],pwd_create:['Criar senha','Create password','Crear contraseña'],
+  lock_now:['Travar agora','Lock now','Bloquear ahora'],
+  pwd_note:['É um bloqueio dentro do app, guardado neste aparelho. Se esquecer a senha, restaure um backup feito antes ou limpe os dados do app.','This is a lock inside the app, kept on this device. If you forget the password, restore an earlier backup or clear the app data.','Es un bloqueo dentro de la app, guardado en este dispositivo. Si olvidas la contraseña, restaura una copia anterior o borra los datos de la app.'],
+  pwd_short:['A senha precisa ter pelo menos 4 caracteres.','The password must be at least 4 characters.','La contraseña debe tener al menos 4 caracteres.'],
+  g_off:['Não conectado.','Not connected.','No conectado.'],g_busy:['Sincronizando…','Syncing…','Sincronizando…'],
+  g_auth:['Conectado, mas a sessão expirou (isso acontece a cada hora). Toque em Reconectar.','Connected, but the session expired (this happens every hour). Tap Reconnect.','Conectado, pero la sesión caducó (ocurre cada hora). Toca Reconectar.'],
+  g_err:['Não consegui sincronizar agora. Seus dados continuam salvos neste aparelho.','I could not sync now. Your data is still saved on this device.','No pude sincronizar ahora. Tus datos siguen guardados en este dispositivo.'],
+  g_ok:['Conectado','Connected','Conectado'],
+  g_last:[' · última sincronização às {h}',' · last synced at {h}',' · última sincronización a las {h}'],
+  g_info:['Seus registros ficam num arquivo chamado diario-dados.json, no seu Drive, e também ficam copiados neste aparelho. O app só enxerga esse arquivo, não o resto do seu Drive.','Your entries are kept in a file called diario-dados.json in your Drive, and also copied on this device. The app only sees that file, not the rest of your Drive.','Tus registros se guardan en un archivo llamado diario-dados.json en tu Drive y también se copian en este dispositivo. La app solo ve ese archivo, no el resto de tu Drive.'],
+  g_connect:['Conectar ao Google Drive','Connect to Google Drive','Conectar con Google Drive'],
+  g_sync:['Sincronizar agora','Sync now','Sincronizar ahora'],g_reconnect:['Reconectar','Reconnect','Reconectar'],g_disconnect:['Desconectar','Disconnect','Desconectar'],
+  g_banner:['Google Drive: a sessão expirou.','Google Drive: the session expired.','Google Drive: la sesión caducó.'],
+  g_cancel:['Você cancelou a conexão com o Google.','You cancelled the connection with Google.','Cancelaste la conexión con Google.'],
+  g_fail:['Não consegui conectar ao Google ({e}).','I could not connect to Google ({e}).','No pude conectar con Google ({e}).'],
+  bk_title:['Backup','Backup','Copia de seguridad'],
+  bk_note:['Salva todos os seus registros num arquivo. Guarde no iCloud ou mande para você mesma. Restaurar substitui o que está no aparelho.','Saves all your entries in a file. Keep it in iCloud or send it to yourself. Restoring replaces what is on the device.','Guarda todos tus registros en un archivo. Guárdalo en iCloud o envíatelo. Restaurar reemplaza lo que hay en el dispositivo.'],
+  bk_save:['Salvar backup','Save backup','Guardar copia'],bk_restore:['Restaurar de um arquivo','Restore from a file','Restaurar desde un archivo'],
+  bk_done:['Backup gerado. Procure o arquivo em Arquivos > Downloads.','Backup created. Look for the file in Files > Downloads.','Copia creada. Busca el archivo en Archivos > Descargas.'],
+  bk_ok:['Backup restaurado. Reabrindo…','Backup restored. Reopening…','Copia restaurada. Reabriendo…'],
+  bk_bad:['Esse arquivo não parece um backup do diário.','That file does not look like a diary backup.','Ese archivo no parece una copia del diario.'],
+  data_where:['Onde ficam seus dados:','Where your data is kept:','Dónde se guardan tus datos:'],
+  data_drive:['neste aparelho e no seu Google Drive (arquivo diario-dados.json).','on this device and in your Google Drive (file diario-dados.json).','en este dispositivo y en tu Google Drive (archivo diario-dados.json).'],
+  data_local:['só neste aparelho. Não apague os dados do Safari. Faça backup de vez em quando, pelo cartão acima.','only on this device. Do not clear Safari data. Make a backup now and then, using the card above.','solo en este dispositivo. No borres los datos de Safari. Haz una copia de vez en cuando, con la tarjeta de arriba.'],
+  values_where:['Valores nutricionais:','Nutritional values:','Valores nutricionales:'],
+  values_note:['são aproximados, de tabelas padrão. Quando houver rótulo, prefira “Só calorias” com os números da embalagem.','are approximate, from standard tables. When there is a label, prefer “Calories only” with the package numbers.','son aproximados, de tablas estándar. Si hay etiqueta, usa “Solo calorías” con los números del envase.'],
+  disclaimer:['Este app não substitui orientação médica ou nutricional.','This app does not replace medical or nutritional advice.','Esta app no sustituye el consejo médico o nutricional.'],
+  lock_prompt:['Digite a senha para abrir.','Enter the password to open.','Introduce la contraseña para abrir.'],
+  pw_ph:['Senha','Password','Contraseña'],open:['Abrir','Open','Abrir'],wrong:['Senha incorreta.','Wrong password.','Contraseña incorrecta.'],
+  err_save:['Não consegui salvar agora. Tente de novo em instantes.','I could not save right now. Try again in a moment.','No pude guardar ahora. Inténtalo de nuevo en un momento.'],
+  err_save_set:['Não consegui salvar as configurações agora.','I could not save the settings right now.','No pude guardar los ajustes ahora.']
 };
+const t=(k,v)=>{let s=(UI[k]||[k,k,k])[LI]||k;if(v)for(const x in v)s=s.split('{'+x+'}').join(String(v[x]));return s};
+
+/* ---------- Alimentos: [kcal, proteína g, carboidrato g, gordura g] por 100 g (valores aproximados de tabelas padrão) ---------- */
+const FOODS={
+  whey:[380,75,8,6],ovo:[143,12.6,0.7,9.5],milbona:[83,12.5,6.5,0.2],arlapote:[60,10,4.5,0.3],gregozero:[55,10,3.8,0.2],
+  aveia:[389,16.9,66,6.9],pao:[250,7,49,2],linhaca:[534,18,29,42],chia:[486,17,42,31],
+  mirtilo:[57,0.7,14.5,0.3],morango:[32,0.7,7.7,0.3],banana:[89,1.1,22.8,0.3],amora:[43,1.4,9.6,0.5],
+  avocado:[160,2,8.5,14.7],mussarela:[280,22,2.2,22],prato:[360,25,1.5,28],ricota:[115,11,3,6],cream:[115,7.5,4,8],
+  azeite:[884,0,0,100],salada:[15,1.4,2.2,0.2],mixveg:[35,2,6,0.3],mostarda:[66,4,5.8,4],
+  frango:[165,31,0,3.6],carne:[190,28,0,8],tilapia:[128,26,0,2.7],salmao:[208,22,0,13],porco:[210,27,0,11],
+  arroz:[130,2.7,28,0.3],batata:[87,1.9,20,0.1],batatadoce:[90,2,21,0.2],macarrao:[158,5.8,31,0.9],
+  amendoa:[579,21,22,50],avela:[628,15,17,61],caju:[553,18,30,44],mixcast:[600,15,20,54],mixsem:[560,22,18,45],
+  maca:[52,0.3,14,0.2],laranja:[47,0.9,12,0.1],leite:[46,3.4,4.8,1.7],paofrances:[300,9,58,3],feijao:[77,4.8,14,0.5],
+  manteiga:[717,0.9,0.1,81],cheddar:[400,25,1.3,33],pizza:[270,11,33,10],batfrita:[312,3.4,41,15],
+  chocolate:[535,7.7,59,30],biscoito:[480,5,70,20],cerveja:[43,0.5,3.6,0],vinho:[83,0.1,2.6,0]
+};
+const FN={
+  whey:['Whey protein vegano','Vegan whey protein','Proteína vegana en polvo'],
+  ovo:['Ovo (mexido, cozido ou omelete)','Egg (scrambled, boiled or omelette)','Huevo (revuelto, cocido o tortilla)'],
+  milbona:['Iogurte proteico Milbona (sachê 200 g)','Milbona high-protein yogurt (200 g pouch)','Yogur proteico Milbona (bolsita 200 g)'],
+  arlapote:['Iogurte proteico Arla (pote)','Arla protein yogurt (pot)','Yogur proteico Arla (tarro)'],
+  gregozero:['Iogurte grego zero gordura','Fat-free Greek yogurt','Yogur griego sin grasa'],
+  aveia:['Aveia em flocos sem glúten','Gluten-free rolled oats','Copos de avena sin gluten'],
+  pao:['Pão sem glúten ou sourdough','Gluten-free or sourdough bread','Pan sin gluten o de masa madre'],
+  linhaca:['Farinha de linhaça','Ground flaxseed','Harina de lino'],chia:['Chia','Chia','Chía'],
+  mirtilo:['Mirtilo (blueberry)','Blueberry','Arándano'],morango:['Morango','Strawberry','Fresa'],banana:['Banana','Banana','Plátano'],amora:['Amora preta','Blackberry','Mora'],
+  avocado:['Avocado (abacate)','Avocado','Aguacate'],mussarela:['Queijo mozzarela','Mozzarella','Queso mozzarella'],
+  prato:['Queijo prato','Prato cheese (mild semi-hard)','Queso prato'],ricota:['Ricota light','Light ricotta','Ricota light'],
+  cream:['Cream cheese light','Light cream cheese','Queso crema light'],
+  azeite:['Azeite extra virgem','Extra virgin olive oil','Aceite de oliva virgen extra'],
+  salada:['Salada de folhas','Leaf salad','Ensalada de hojas'],
+  mixveg:['Mix de vegetais (brócolis, cenoura, vagem, abobrinha, berinjela)','Vegetable mix (broccoli, carrot, green beans, courgette, aubergine)','Mezcla de verduras (brócoli, zanahoria, judías verdes, calabacín, berenjena)'],
+  mostarda:['Mostarda','Mustard','Mostaza'],
+  frango:['Filé de frango grelhado','Grilled chicken breast','Filete de pollo a la plancha'],
+  carne:['Carne magra grelhada','Grilled lean beef','Carne magra a la plancha'],
+  tilapia:['Filé de tilápia grelhado','Grilled tilapia fillet','Filete de tilapia a la plancha'],
+  salmao:['Salmão grelhado','Grilled salmon','Salmón a la plancha'],
+  porco:['Bisteca de porco grelhada','Grilled pork chop','Chuleta de cerdo a la plancha'],
+  arroz:['Arroz branco cozido','Cooked white rice','Arroz blanco cocido'],
+  batata:['Batata inglesa cozida','Boiled potato','Patata cocida'],
+  batatadoce:['Batata-doce cozida','Boiled sweet potato','Boniato cocido'],
+  macarrao:['Macarrão cozido','Cooked pasta','Pasta cocida'],
+  amendoa:['Amêndoa','Almond','Almendra'],avela:['Avelã','Hazelnut','Avellana'],caju:['Castanha de caju','Cashew nut','Anacardo'],
+  mixcast:['Mix de castanhas','Mixed nuts','Mezcla de frutos secos'],
+  mixsem:['Mix de sementes (chia, abóbora e girassol)','Seed mix (chia, pumpkin and sunflower)','Mezcla de semillas (chía, calabaza y girasol)'],
+  maca:['Maçã','Apple','Manzana'],laranja:['Laranja','Orange','Naranja'],leite:['Leite semidesnatado','Semi-skimmed milk','Leche semidesnatada'],
+  paofrances:['Pão francês','French-style bread roll','Pan francés'],feijao:['Feijão cozido','Cooked beans','Frijoles cocidos'],
+  manteiga:['Manteiga','Butter','Mantequilla'],cheddar:['Queijo cheddar','Cheddar','Queso cheddar'],
+  pizza:['Pizza (mussarela)','Pizza (mozzarella)','Pizza (mozzarella)'],batfrita:['Batata frita','Chips (fries)','Patatas fritas'],
+  chocolate:['Chocolate ao leite','Milk chocolate','Chocolate con leche'],biscoito:['Biscoito recheado','Filled biscuits','Galletas rellenas'],
+  cerveja:['Cerveja','Beer','Cerveza'],vinho:['Vinho tinto','Red wine','Vino tinto']
+};
+const fname=id=>(FN[id]||[id,id,id])[LI];
+
 /* ---------- Plano alimentar (digitado a partir do app da nutricionista) ---------- */
+const O=(food,g,lb,add)=>({food,g,lb,add});
 const PLAN={
-  breakfast:{name:'Café da manhã',note:'Escolha 1 das 3 opções. Frutas: variar ao longo da semana (morangos, blueberries, amoras ou banana).',
-    presets:[{name:'Opção 1 · Whey',picks:[0,0,0,0]},{name:'Opção 2 · Ovos',picks:[1,1,0,0]},{name:'Opção 3 · Iogurte',picks:[2,0,0,0]}],
+  breakfast:{nm:['Café da manhã','Breakfast','Desayuno'],
+    nt:['Escolha 1 das 3 opções. Frutas: variar ao longo da semana (morangos, blueberries, amoras ou banana).','Pick 1 of the 3 options. Vary the fruit through the week (strawberries, blueberries, blackberries or banana).','Elige 1 de las 3 opciones. Varía la fruta durante la semana (fresas, arándanos, moras o plátano).'],
+    presets:[{n:['Opção 1 · Whey','Option 1 · Whey','Opción 1 · Proteína'],picks:[0,0,0,0]},
+             {n:['Opção 2 · Ovos','Option 2 · Eggs','Opción 2 · Huevos'],picks:[1,1,0,0]},
+             {n:['Opção 3 · Iogurte','Option 3 · Yogurt','Opción 3 · Yogur'],picks:[2,0,0,0]}],
     slots:[
-      {name:'Proteína',opts:[
-        {food:'whey',g:40,label:'Whey protein vegano (40 g)'},
-        {food:'ovo',g:150,label:'3 ovos, com um fio de azeite',add:[{food:'azeite',g:4}]},
-        {food:'milbona',g:200,label:'Iogurte proteico Milbona (1 sachê)'}]},
-      {name:'Carboidrato',opts:[
-        {food:'aveia',g:21,label:'Aveia sem glúten (3 colheres de sopa rasas)'},
-        {food:'pao',g:25,label:'Pão sem glúten ou sourdough (1 fatia)'},
-        {food:'linhaca',g:30,label:'Farinha de linhaça (2 colheres de sopa cheias)'},
-        {food:'chia',g:12,label:'Chia (1 colher de sopa cheia)'}]},
-      {name:'Fruta',opts:[
-        {food:'mirtilo',g:50,label:'Mirtilo (½ xícara)'},
-        {food:'morango',g:100,label:'Morangos (5 unidades)'},
-        {food:'banana',g:33,label:'Banana (1 média, como no plano)'},
-        {food:'amora',g:100,label:'Amora preta (1 xícara)'}]},
-      {name:'Gordura',opts:[
-        {food:'avocado',g:90,label:'Avocado (2 colheres de sopa cheias)'},
-        {food:'mussarela',g:40,label:'Queijo mozzarela (2 fatias)'},
-        {food:'prato',g:40,label:'Queijo prato (2 fatias)'},
-        {food:'ricota',g:140,label:'Ricota light'},
-        {food:'cream',g:65,label:'Cream cheese light'}]}]},
-  lunch:{name:'Almoço',note:'Salada de folhas verdes à vontade. Tempero: azeite, mostarda, aceto balsâmico, limão ou vinagre de maçã, pouco sal. Ômega 3: 1 cápsula depois do almoço.',
+      {sn:['Proteína','Protein','Proteína'],opts:[
+        O('whey',40,['Whey protein vegano (40 g)','Vegan whey protein (40 g)','Proteína vegana en polvo (40 g)']),
+        O('ovo',150,['3 ovos, com um fio de azeite','3 eggs, with a drizzle of olive oil','3 huevos, con un chorrito de aceite de oliva'],[{food:'azeite',g:4}]),
+        O('milbona',200,['Iogurte proteico Milbona (1 sachê)','Milbona high-protein yogurt (1 pouch)','Yogur proteico Milbona (1 bolsita)'])]},
+      {sn:['Carboidrato','Carbohydrate','Carbohidrato'],opts:[
+        O('aveia',21,['Aveia sem glúten (3 colheres de sopa rasas)','Gluten-free oats (3 level tablespoons)','Avena sin gluten (3 cucharadas rasas)']),
+        O('pao',25,['Pão sem glúten ou sourdough (1 fatia)','Gluten-free or sourdough bread (1 slice)','Pan sin gluten o de masa madre (1 rebanada)']),
+        O('linhaca',30,['Farinha de linhaça (2 colheres de sopa cheias)','Ground flaxseed (2 heaped tablespoons)','Harina de lino (2 cucharadas colmadas)']),
+        O('chia',12,['Chia (1 colher de sopa cheia)','Chia (1 heaped tablespoon)','Chía (1 cucharada colmada)'])]},
+      {sn:['Fruta','Fruit','Fruta'],opts:[
+        O('mirtilo',50,['Mirtilo (½ xícara)','Blueberries (½ cup)','Arándanos (½ taza)']),
+        O('morango',100,['Morangos (5 unidades)','Strawberries (5)','Fresas (5 unidades)']),
+        O('banana',33,['Banana (1 média, como no plano)','Banana (1 medium, as in the plan)','Plátano (1 mediano, como en el plan)']),
+        O('amora',100,['Amora preta (1 xícara)','Blackberries (1 cup)','Moras (1 taza)'])]},
+      {sn:['Gordura','Fat','Grasa'],opts:[
+        O('avocado',90,['Avocado (2 colheres de sopa cheias)','Avocado (2 heaped tablespoons)','Aguacate (2 cucharadas colmadas)']),
+        O('mussarela',40,['Queijo mozzarela (2 fatias)','Mozzarella (2 slices)','Queso mozzarella (2 lonchas)']),
+        O('prato',40,['Queijo prato (2 fatias)','Prato cheese (2 slices)','Queso prato (2 lonchas)']),
+        O('ricota',140,['Ricota light','Light ricotta','Ricota light']),
+        O('cream',65,['Cream cheese light','Light cream cheese','Queso crema light'])]}]},
+  lunch:{nm:['Almoço','Lunch','Almuerzo'],
+    nt:['Salada de folhas verdes à vontade. Tempero: azeite, mostarda, aceto balsâmico, limão ou vinagre de maçã, pouco sal. Ômega 3: 1 cápsula depois do almoço.','Leafy green salad as you like. Dressing: olive oil, mustard, balsamic vinegar, lemon or apple cider vinegar, a little salt. Omega 3: 1 capsule after lunch.','Ensalada de hojas verdes a voluntad. Aliño: aceite de oliva, mostaza, vinagre balsámico, limón o vinagre de manzana, poca sal. Omega 3: 1 cápsula después del almuerzo.'],
     presets:[],
     slots:[
-      {name:'Salada de folhas (à vontade)',opts:[{food:'salada',g:100,label:'Salada de folhas (estimativa de 100 g)'}]},
-      {name:'Mix de vegetais',opts:[{food:'mixveg',g:120,label:'Mix de vegetais (120 g)'}]},
-      {name:'Proteína',opts:[
-        {food:'frango',g:125,label:'Filé de frango (2,5 bifes pequenos)'},
-        {food:'carne',g:125,label:'Carne magra (1 bife)'},
-        {food:'tilapia',g:150,label:'Filé de tilápia (2,5 filés)'},
-        {food:'salmao',g:150,label:'Salmão grelhado (2,5 filés)'},
-        {food:'porco',g:125,label:'Bisteca de porco (2,5 bifes)'}]},
-      {name:'Carboidrato',opts:[
-        {food:'arroz',g:75,label:'Arroz branco cozido (3 colheres de sopa cheias)'},
-        {food:'batata',g:180,label:'Batata inglesa cozida (6 colheres de sopa cheias)'},
-        {food:'batatadoce',g:120,label:'Batata-doce cozida (3 fatias pequenas)'},
-        {food:'macarrao',g:75,label:'Macarrão cozido (3 colheres rasas)'}]},
-      {name:'Azeite',opts:[{food:'azeite',g:7,label:'Azeite extra virgem (1 colher de sopa rasa, 8 ml)'}]},
-      {name:'Tempero',opts:[{food:'mostarda',g:15,label:'Mostarda (1 colher de sopa)'}]}]},
-  snack:{name:'Snack',note:'No lugar do jantar, no horário combinado.',presets:[],
+      {sn:['Salada de folhas (à vontade)','Leaf salad (as much as you like)','Ensalada de hojas (a voluntad)'],opts:[O('salada',100,['Salada de folhas (estimativa de 100 g)','Leaf salad (100 g estimate)','Ensalada de hojas (estimación de 100 g)'])]},
+      {sn:['Mix de vegetais','Vegetable mix','Mezcla de verduras'],opts:[O('mixveg',120,['Mix de vegetais (120 g)','Vegetable mix (120 g)','Mezcla de verduras (120 g)'])]},
+      {sn:['Proteína','Protein','Proteína'],opts:[
+        O('frango',125,['Filé de frango (2,5 bifes pequenos)','Chicken breast (2.5 small fillets)','Filete de pollo (2,5 filetes pequeños)']),
+        O('carne',125,['Carne magra (1 bife)','Lean beef (1 steak)','Carne magra (1 filete)']),
+        O('tilapia',150,['Filé de tilápia (2,5 filés)','Tilapia fillet (2.5 fillets)','Filete de tilapia (2,5 filetes)']),
+        O('salmao',150,['Salmão grelhado (2,5 filés)','Grilled salmon (2.5 fillets)','Salmón a la plancha (2,5 filetes)']),
+        O('porco',125,['Bisteca de porco (2,5 bifes)','Pork chop (2.5 chops)','Chuleta de cerdo (2,5 chuletas)'])]},
+      {sn:['Carboidrato','Carbohydrate','Carbohidrato'],opts:[
+        O('arroz',75,['Arroz branco cozido (3 colheres de sopa cheias)','Cooked white rice (3 heaped tablespoons)','Arroz blanco cocido (3 cucharadas colmadas)']),
+        O('batata',180,['Batata inglesa cozida (6 colheres de sopa cheias)','Boiled potato (6 heaped tablespoons)','Patata cocida (6 cucharadas colmadas)']),
+        O('batatadoce',120,['Batata-doce cozida (3 fatias pequenas)','Boiled sweet potato (3 small slices)','Boniato cocido (3 rodajas pequeñas)']),
+        O('macarrao',75,['Macarrão cozido (3 colheres rasas)','Cooked pasta (3 level tablespoons)','Pasta cocida (3 cucharadas rasas)'])]},
+      {sn:['Azeite','Olive oil','Aceite de oliva'],opts:[O('azeite',7,['Azeite extra virgem (1 colher de sopa rasa, 8 ml)','Extra virgin olive oil (1 level tablespoon, 8 ml)','Aceite de oliva virgen extra (1 cucharada rasa, 8 ml)'])]},
+      {sn:['Tempero','Dressing','Aliño'],opts:[O('mostarda',15,['Mostarda (1 colher de sopa)','Mustard (1 tablespoon)','Mostaza (1 cucharada)'])]}]},
+  snack:{nm:['Snack','Snack','Snack'],
+    nt:['No lugar do jantar, no horário combinado.','In place of dinner, at the agreed time.','En lugar de la cena, a la hora acordada.'],
+    presets:[],
     slots:[
-      {name:'Oleaginosas',opts:[
-        {food:'amendoa',g:20,label:'Amêndoa (20 unidades)'},
-        {food:'avela',g:15,label:'Avelã (16 unidades)'},
-        {food:'caju',g:20,label:'Castanha de caju (8 unidades)'},
-        {food:'mixcast',g:28,label:'Mix de castanhas (2 colheres)'}]},
-      {name:'Sementes',opts:[{food:'mixsem',g:30,label:'Mix de sementes (2 colheres de sopa cheias)'}]},
-      {name:'Iogurte',opts:[
-        {food:'arlapote',g:200,label:'Iogurte proteico Arla (200 g)'},
-        {food:'gregozero',g:200,label:'Iogurte grego zero gordura (200 g)'}]}]}
+      {sn:['Oleaginosas','Nuts','Frutos secos'],opts:[
+        O('amendoa',20,['Amêndoa (20 unidades)','Almonds (20)','Almendras (20 unidades)']),
+        O('avela',15,['Avelã (16 unidades)','Hazelnuts (16)','Avellanas (16 unidades)']),
+        O('caju',20,['Castanha de caju (8 unidades)','Cashews (8)','Anacardos (8 unidades)']),
+        O('mixcast',28,['Mix de castanhas (2 colheres)','Mixed nuts (2 tablespoons)','Mezcla de frutos secos (2 cucharadas)'])]},
+      {sn:['Sementes','Seeds','Semillas'],opts:[O('mixsem',30,['Mix de sementes (2 colheres de sopa cheias)','Seed mix (2 heaped tablespoons)','Mezcla de semillas (2 cucharadas colmadas)'])]},
+      {sn:['Iogurte','Yogurt','Yogur'],opts:[
+        O('arlapote',200,['Iogurte proteico Arla (200 g)','Arla protein yogurt (200 g)','Yogur proteico Arla (200 g)']),
+        O('gregozero',200,['Iogurte grego zero gordura (200 g)','Fat-free Greek yogurt (200 g)','Yogur griego sin grasa (200 g)'])]}]}
 };
 const MEALS=['breakfast','lunch','snack'];
+const mealName=m=>PLAN[m].nm[LI];
 const DEFAULTS={targets:{kcal:1545,p:128,c:119,f:66},times:{breakfast:'10:00',lunch:'16:00',snack:'22:00'},pin:null};
 
 /* ---------- utilitários ---------- */
@@ -239,15 +378,22 @@ const addDays=(k,n)=>{const d=fromKey(k);d.setDate(d.getDate()+n);return keyOf(d
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const withTimeout=(p,ms)=>Promise.race([p,sleep(ms).then(()=>{throw new Error('timeout')})]);
 const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)&&n>=0?n:0};
-function calc(id,g){const f=FOODS[id],k=g/100;return{kcal:f[1]*k,p:f[2]*k,c:f[3]*k,f:f[4]*k}}
+function calc(id,g){const f=FOODS[id],k=g/100;return{kcal:f[0]*k,p:f[1]*k,c:f[2]*k,f:f[3]*k}}
 function addTo(t,x){t.kcal+=x.kcal||0;t.p+=x.p||0;t.c+=x.c||0;t.f+=x.f||0;return t}
 function dayTotals(day){const t={kcal:0,p:0,c:0,f:0};
   for(const m of Object.values(day.meals||{}))for(const it of (m.items||[]))addTo(t,it);
   for(const e of (day.extras||[]))addTo(t,e);return t}
 const emptyDay=()=>({meals:{},extras:[]});
 const uid=()=>Math.random().toString(36).slice(2,9);
+const dloc=(k,opt)=>fromKey(k).toLocaleDateString(LANGS[LI].loc,opt);
+function itemName(it,mealId){
+  if(it.slot!==undefined&&!it.sub&&mealId&&PLAN[mealId]){const s=PLAN[mealId].slots[it.slot];if(s&&s.opts[it.opt])return s.opts[it.opt].lb[LI]}
+  if(it.food&&FN[it.food])return (it.sub?'+ ':'')+fname(it.food);
+  return it.name||'';
+}
+const extraName=e=>e.food&&FN[e.food]?fname(e.food):e.name;
 
-/* ---------- armazenamento: conta privada (db) ou este aparelho ---------- */
+/* ---------- armazenamento neste aparelho ---------- */
 const store={mode:'local',
   async init(){this.mode='local';try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}},
   async getProfile(){try{const v=localStorage.getItem('diario:profile');return v?JSON.parse(v):null}catch(e){return null}},
@@ -265,13 +411,12 @@ async function hashPin(pin,salt){
 
 /* ---------- estado ---------- */
 const S={tab:'hoje',date:keyOf(new Date()),profile:null,days:{},openMeal:null,draft:null,
-  addMode:'alimento',target:'extra',
-  locked:false,saving:'',g:{state:'off',last:0,err:''},notice:''};
+  addMode:'alimento',target:'extra',locked:false,langOpen:false,g:{state:'off',last:0,err:''},notice:''};
 const cfg=()=>S.profile;
 const curDay=()=>S.days[S.date]||(S.days[S.date]=emptyDay());
 async function loadDay(k){if(!S.days[k]){const d=await store.getDay(k);S.days[k]=d&&typeof d==='object'?Object.assign(emptyDay(),d):emptyDay()}return S.days[k]}
-async function persistDay(k){S.days[k].u=Date.now();const ok=await store.setDay(k,S.days[k]);S.notice=ok?'':'Não consegui salvar agora. Tente de novo em instantes.';if(ok)scheduleSync();return ok}
-async function persistProfile(){S.profile.u=Date.now();const ok=await store.setProfile(S.profile);S.notice=ok?'':'Não consegui salvar as configurações agora.';if(ok)scheduleSync();return ok}
+async function persistDay(k){S.days[k].u=Date.now();const ok=await store.setDay(k,S.days[k]);S.notice=ok?'':'err_save';if(ok)scheduleSync();return ok}
+async function persistProfile(){S.profile.u=Date.now();const ok=await store.setProfile(S.profile);S.notice=ok?'':'err_save_set';if(ok)scheduleSync();return ok}
 
 /* ---------- editor de refeição ---------- */
 function defaultDraft(mealId){
@@ -291,95 +436,102 @@ function draftItems(d){
   m.slots.forEach((s,si)=>{
     const oi=d.picks[si];if(oi<0||!s.opts[oi])return;
     const o=s.opts[oi];const g=d.grams[si]==null?o.g:d.grams[si];
-    items.push(Object.assign({slot:si,opt:oi,food:o.food,name:o.label,g:r1(g)},calc(o.food,g)));
-    (o.add||[]).forEach(a=>items.push(Object.assign({slot:si,opt:oi,sub:true,food:a.food,name:'+ '+FOODS[a.food][0],g:a.g},calc(a.food,a.g))));
+    items.push(Object.assign({slot:si,opt:oi,food:o.food,name:o.lb[0],g:r1(g)},calc(o.food,g)));
+    (o.add||[]).forEach(a=>items.push(Object.assign({slot:si,opt:oi,sub:true,food:a.food,name:'+ '+FN[a.food][0],g:a.g},calc(a.food,a.g))));
   });
   return items;
 }
 function sumItems(items){const t={kcal:0,p:0,c:0,f:0};items.forEach(i=>addTo(t,i));return t}
 
 /* ---------- telas ---------- */
-const fmtDate=k=>fromKey(k).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+const fmtDate=k=>dloc(k,{weekday:'long',day:'numeric',month:'long'});
 const isToday=k=>k===keyOf(new Date());
+function appBar(){
+  const L=LANGS[LI];
+  return `<div class="appbar"><b>${esc(t('app'))}</b><div class="langwrap">
+    <button class="langbtn" data-act="langMenu" aria-label="${esc(t('lang_title'))}: ${esc(L.name)}" aria-haspopup="true" aria-expanded="${S.langOpen}">${L.flag}<span class="caret">▾</span></button>
+    ${S.langOpen?`<div class="langmenu" role="menu">${LANGS.map((l,i)=>`<button role="menuitem" class="${i===LI?'on':''}" data-act="setLang" data-arg="${i}"><span class="fl">${l.flag}</span>${esc(l.name)}</button>`).join('')}</div>`:''}
+  </div></div>`;
+}
 function dateBar(){
   return `<div class="topbar">
-    <button class="iconbtn" data-act="prevDay" aria-label="Dia anterior">‹</button>
-    <div class="date"><b>${esc(fmtDate(S.date))}</b>${isToday(S.date)?'<span class="pill">Hoje</span>':'<button class="btn ghost sm" data-act="today">Voltar para hoje</button>'}</div>
-    <button class="iconbtn" data-act="nextDay" aria-label="Próximo dia">›</button></div>`;
+    <button class="iconbtn" data-act="prevDay" aria-label="${esc(t('prev'))}">‹</button>
+    <div class="date"><b>${esc(fmtDate(S.date))}</b>${isToday(S.date)?`<span class="pill">${esc(t('today'))}</span>`:`<button class="btn ghost sm" data-act="today">${esc(t('back_today'))}</button>`}</div>
+    <button class="iconbtn" data-act="nextDay" aria-label="${esc(t('next'))}">›</button></div>`;
 }
-function summaryCard(t){
-  const T=cfg().targets;const pct=Math.min(100,T.kcal?t.kcal/T.kcal*100:0);const over=t.kcal>T.kcal;
-  const diff=r0(Math.abs(T.kcal-t.kcal));
-  const msg=over?`<span class="status over">${diff} kcal acima da meta</span>`:`<span class="status">Faltam ${diff} kcal</span>`;
-  const mac=(cls,label,v,tg)=>`<div class="macro ${cls}"><span class="small muted">${label}</span><b>${r0(v)} <span class="small muted">/ ${tg} g</span></b><div class="bar"><i style="width:${Math.min(100,tg?v/tg*100:0)}%"></i></div></div>`;
-  return `<div class="card"><div class="row between"><div><div class="big num">${r0(t.kcal)}<span class="small muted"> / ${T.kcal} kcal</span></div></div>${msg}</div>
+function summaryCard(tt){
+  const T=cfg().targets;const pct=Math.min(100,T.kcal?tt.kcal/T.kcal*100:0);const over=tt.kcal>T.kcal;
+  const diff=r0(Math.abs(T.kcal-tt.kcal));
+  const msg=over?`<span class="status over">${esc(t('kcal_over',{n:diff}))}</span>`:`<span class="status">${esc(t('kcal_left',{n:diff}))}</span>`;
+  const mac=(cls,label,v,tg)=>`<div class="macro ${cls}"><span class="small muted">${esc(label)}</span><b>${r0(v)} <span class="small muted">/ ${tg} g</span></b><div class="bar"><i style="width:${Math.min(100,tg?v/tg*100:0)}%"></i></div></div>`;
+  return `<div class="card"><div class="row between"><div><div class="big num">${r0(tt.kcal)}<span class="small muted"> / ${T.kcal} kcal</span></div></div>${msg}</div>
     <div class="bar ${over?'over':''}" style="margin-top:12px"><i style="width:${pct}%"></i></div>
-    <div class="macros">${mac('p','Proteína',t.p,T.p)}${mac('c','Carboidrato',t.c,T.c)}${mac('f','Gordura',t.f,T.f)}</div></div>`;
+    <div class="macros">${mac('p',t('protein'),tt.p,T.p)}${mac('c',t('carb'),tt.c,T.c)}${mac('f',t('fat'),tt.f,T.f)}</div></div>`;
 }
 function mealCard(id){
   const m=PLAN[id],day=curDay(),logged=day.meals[id];const open=S.openMeal===id;
   const tot=logged?sumItems(logged.items||[]):null;
-  const list=logged?`<ul class="items">${(logged.items||[]).map(i=>`<li><span>${esc(i.name)}</span><span class="num">${r0(i.kcal)} kcal</span></li>`).join('')}</ul>`:'';
+  const list=logged?`<ul class="items">${(logged.items||[]).map(i=>`<li><span>${esc(itemName(i,id))}</span><span class="num">${r0(i.kcal)} kcal</span></li>`).join('')}</ul>`:'';
   return `<div class="card meal"><div class="row between">
-      <div class="grow"><h3>${esc(m.name)} <span class="muted small">· ${esc(cfg().times[id])}</span></h3>
-        <div class="small muted">${logged?`${r0(tot.kcal)} kcal · ${r0(tot.p)} g de proteína`:'Ainda não registrada'}</div></div>
-      ${logged?'<span class="pill">Registrada</span>':'<span class="pill off">Pendente</span>'}
-      <button class="btn sm ${logged?'':'primary'}" data-act="${open?'closeMeal':'openMeal'}" data-arg="${id}">${open?'Fechar':logged?'Editar':'Registrar'}</button></div>
+      <div class="grow"><h3>${esc(m.nm[LI])} <span class="muted small">· ${esc(cfg().times[id])}</span></h3>
+        <div class="small muted">${logged?esc(t('meal_sum',{k:r0(tot.kcal),p:r0(tot.p)})):esc(t('not_logged'))}</div></div>
+      ${logged?`<span class="pill">${esc(t('logged'))}</span>`:`<span class="pill off">${esc(t('pending'))}</span>`}
+      <button class="btn sm ${logged?'':'primary'}" data-act="${open?'closeMeal':'openMeal'}" data-arg="${id}">${esc(open?t('btn_close'):logged?t('btn_edit'):t('btn_register'))}</button></div>
     ${open?editorHtml():list}</div>`;
 }
 function editorHtml(){
   const d=S.draft,m=PLAN[d.meal];
-  const presets=m.presets.length?`<div><div class="small muted" style="margin-bottom:6px">Atalhos do plano</div><div class="chips">${m.presets.map((p,i)=>`<button class="chip ${JSON.stringify(p.picks)===JSON.stringify(d.picks)?'on':''}" data-act="preset" data-arg="${i}">${esc(p.name)}</button>`).join('')}</div></div>`:'';
+  const presets=m.presets.length?`<div><div class="small muted" style="margin-bottom:6px">${esc(t('presets_title'))}</div><div class="chips">${m.presets.map((p,i)=>`<button class="chip ${JSON.stringify(p.picks)===JSON.stringify(d.picks)?'on':''}" data-act="preset" data-arg="${i}">${esc(p.n[LI])}</button>`).join('')}</div></div>`:'';
   const slots=m.slots.map((s,si)=>{
     const oi=d.picks[si];const o=oi>=0?s.opts[oi]:null;const g=o?(d.grams[si]==null?o.g:d.grams[si]):0;
     const k=o?calc(o.food,g).kcal:0;
-    return `<div class="slot"><label class="wide">${esc(s.name)}<select data-chg="slotSel" data-i="${si}">
-        ${s.opts.map((x,i)=>`<option value="${i}" ${i===oi?'selected':''}>${esc(x.label)}</option>`).join('')}
-        <option value="-1" ${oi<0?'selected':''}>Não comi</option></select></label>
-      <label style="grid-column:1/-1;flex-direction:row;align-items:center;gap:8px"><span>Gramas</span><input type="number" inputmode="decimal" min="0" step="1" data-inp="slotG" data-i="${si}" value="${o?r1(g):''}" ${o?'':'disabled'} style="max-width:110px"><span class="small num" id="sk${si}" style="margin-left:auto">${r0(k)} kcal</span></label></div>`;
+    return `<div class="slot"><label class="wide">${esc(s.sn[LI])}<select data-chg="slotSel" data-i="${si}">
+        ${s.opts.map((x,i)=>`<option value="${i}" ${i===oi?'selected':''}>${esc(x.lb[LI])}</option>`).join('')}
+        <option value="-1" ${oi<0?'selected':''}>${esc(t('didnt_eat'))}</option></select></label>
+      <label style="grid-column:1/-1;flex-direction:row;align-items:center;gap:8px"><span>${esc(t('grams'))}</span><input type="number" inputmode="decimal" min="0" step="1" data-inp="slotG" data-i="${si}" value="${o?r1(g):''}" ${o?'':'disabled'} style="max-width:110px"><span class="small num" id="sk${si}" style="margin-left:auto">${r0(k)} kcal</span></label></div>`;
   }).join('');
-  const t=sumItems(draftItems(d));
-  return `<div class="editor">${m.note?`<div class="msg">${esc(m.note)}</div>`:''}${presets}${slots}
-    <div class="row between"><b>Total da refeição</b><b class="num" id="edtot">${r0(t.kcal)} kcal · ${r0(t.p)} g prot.</b></div>
-    <div class="row"><button class="btn primary grow" data-act="saveMeal">Salvar refeição</button>${curDay().meals[d.meal]?'<button class="btn" data-act="clearMeal">Limpar</button>':''}</div>
-    <div class="small muted">Cada refeição conta uma vez só. Salvar de novo substitui o registro anterior.</div></div>`;
+  const tt=sumItems(draftItems(d));
+  return `<div class="editor">${m.nt?`<div class="msg">${esc(m.nt[LI])}</div>`:''}${presets}${slots}
+    <div class="row between"><b>${esc(t('meal_total'))}</b><b class="num" id="edtot">${r0(tt.kcal)} kcal · ${r0(tt.p)} g ${esc(t('protein').slice(0,4).toLowerCase())}.</b></div>
+    <div class="row"><button class="btn primary grow" data-act="saveMeal">${esc(t('save_meal'))}</button>${curDay().meals[d.meal]?`<button class="btn" data-act="clearMeal">${esc(t('clear'))}</button>`:''}</div>
+    <div class="small muted">${esc(t('once_note'))}</div></div>`;
 }
-function srcPill(s){return s==='foto'?'<span class="pill warn">estimado por foto</span>':s==='manual'?'<span class="pill off">manual</span>':'<span class="pill off">tabela</span>'}
+function srcPill(s){return s==='manual'?`<span class="pill off">${esc(t('src_manual'))}</span>`:`<span class="pill off">${esc(t('src_table'))}</span>`}
 function wbCard(){
   const w=curDay().wellbeing||{};
   const chips=key=>[1,2,3,4,5].map(n=>`<button class="chip ${w[key]===n?'on':''}" data-act="setWb" data-arg="${key}:${n}" aria-pressed="${w[key]===n}">${n}</button>`).join('');
-  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Como estou hoje</h2>
-    <label>Horas de sono (da última noite)<input type="number" inputmode="decimal" min="0" max="24" step="0.5" value="${w.sleep==null?'':w.sleep}" data-chg="wbSleep" placeholder="ex.: 6,5"></label>
-    <div><div class="small muted" style="margin-bottom:6px">Qualidade do sono (1 ruim, 5 ótima)</div><div class="chips">${chips('sleepQ')}</div></div>
-    <div><div class="small muted" style="margin-bottom:6px">Estresse hoje (1 calmo, 5 muito estresse)</div><div class="chips">${chips('stress')}</div></div></div>`;
+  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${esc(t('wb_title'))}</h2>
+    <label>${esc(t('wb_sleep'))}<input type="number" inputmode="decimal" min="0" max="24" step="0.5" value="${w.sleep==null?'':w.sleep}" data-chg="wbSleep" placeholder="${esc(t('wb_sleep_ph'))}"></label>
+    <div><div class="small muted" style="margin-bottom:6px">${esc(t('wb_sleepq'))}</div><div class="chips">${chips('sleepQ')}</div></div>
+    <div><div class="small muted" style="margin-bottom:6px">${esc(t('wb_stress'))}</div><div class="chips">${chips('stress')}</div></div></div>`;
 }
 function viewHoje(){
-  const day=curDay(),t=dayTotals(day);
-  const extras=day.extras.length?`<div class="card"><h2>Fora do plano</h2><div class="list" style="margin-top:6px">${day.extras.map(e=>`<div class="li"><div class="grow"><div>${esc(e.name)}</div><div class="small muted">${e.g?esc(r0(e.g))+' g · ':''}${srcPill(e.src)}</div></div><b class="num">${r0(e.kcal)} kcal</b><button class="btn sm ghost" data-act="delExtra" data-arg="${esc(e.id)}" aria-label="Remover ${esc(e.name)}">Remover</button></div>`).join('')}</div></div>`:'';
-  return dateBar()+summaryCard(t)+MEALS.map(mealCard).join('')+extras+wbCard()+
-    `<button class="btn primary" data-act="tab" data-arg="add">+ Adicionar algo que comi</button>`;
+  const day=curDay(),tt=dayTotals(day);
+  const extras=day.extras.length?`<div class="card"><h2>${esc(t('off_plan'))}</h2><div class="list" style="margin-top:6px">${day.extras.map(e=>`<div class="li"><div class="grow"><div>${esc(extraName(e))}</div><div class="small muted">${e.g?esc(r0(e.g))+' g · ':''}${srcPill(e.src)}</div></div><b class="num">${r0(e.kcal)} kcal</b><button class="btn sm ghost" data-act="delExtra" data-arg="${esc(e.id)}" aria-label="${esc(t('remove'))}: ${esc(extraName(e))}">${esc(t('remove'))}</button></div>`).join('')}</div></div>`:'';
+  return dateBar()+summaryCard(tt)+MEALS.map(mealCard).join('')+extras+wbCard()+
+    `<button class="btn primary" data-act="tab" data-arg="add">${esc(t('add_something'))}</button>`;
 }
 function targetSelect(){
-  return `<label>Salvar como<select id="tgt" data-chg="target"><option value="extra" ${S.target==='extra'?'selected':''}>Extra, fora do plano</option>
-    ${MEALS.map(m=>`<option value="${m}" ${S.target===m?'selected':''}>Substituir o registro de: ${esc(PLAN[m].name)}</option>`).join('')}</select></label>
-    ${S.target!=='extra'?'<div class="small muted">Isto troca o que estava registrado nessa refeição, em vez de somar por cima.</div>':''}`;
+  return `<label>${esc(t('save_as'))}<select id="tgt" data-chg="target"><option value="extra" ${S.target==='extra'?'selected':''}>${esc(t('as_extra'))}</option>
+    ${MEALS.map(m=>`<option value="${m}" ${S.target===m?'selected':''}>${esc(t('replace_meal',{m:mealName(m)}))}</option>`).join('')}</select></label>
+    ${S.target!=='extra'?`<div class="small muted">${esc(t('replace_note'))}</div>`:''}`;
 }
 function viewAdd(){
-  const seg=['alimento','manual'].map(m=>`<button class="chip ${S.addMode===m?'on':''}" data-act="addMode" data-arg="${m}">${m==='alimento'?'Alimento':'Só calorias'}</button>`).join('');
+  const seg=['alimento','manual'].map(m=>`<button class="chip ${S.addMode===m?'on':''}" data-act="addMode" data-arg="${m}">${esc(m==='alimento'?t('mode_food'):t('mode_manual'))}</button>`).join('');
   let body='';
   if(S.addMode==='alimento'){
-    const opts=Object.keys(FOODS).sort((a,b)=>FOODS[a][0].localeCompare(FOODS[b][0],'pt')).map(k=>`<option value="${k}">${esc(FOODS[k][0])}</option>`).join('');
-    body=`<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Alimento da tabela</h2>
-      <label>Alimento<select id="foodSel">${opts}</select></label>
-      <label>Gramas (ou ml)<input id="foodG" type="number" inputmode="decimal" min="0" placeholder="ex.: 100"></label>
-      ${targetSelect()}<button class="btn primary" data-act="saveFood">Salvar no dia</button>
-      <div class="small muted">Valores aproximados por 100 g. Se tiver a embalagem, use “Só calorias” com os números do rótulo.</div></div>`;
+    const opts=Object.keys(FOODS).sort((a,b)=>fname(a).localeCompare(fname(b),LANGS[LI].c)).map(k=>`<option value="${k}">${esc(fname(k))}</option>`).join('');
+    body=`<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${esc(t('food_table'))}</h2>
+      <label>${esc(t('food_label'))}<select id="foodSel">${opts}</select></label>
+      <label>${esc(t('grams_ml'))}<input id="foodG" type="number" inputmode="decimal" min="0" placeholder="${esc(t('ph_100'))}"></label>
+      ${targetSelect()}<button class="btn primary" data-act="saveFood">${esc(t('save_day'))}</button>
+      <div class="small muted">${esc(t('food_note'))}</div></div>`;
   }else{
-    body=`<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Só calorias</h2>
-      <label>O que você comeu<input id="mName" type="text" placeholder="ex.: fatia de bolo"></label>
-      <div class="two"><label>Calorias (kcal)<input id="mK" type="number" inputmode="decimal" min="0"></label><label>Proteína (g)<input id="mP" type="number" inputmode="decimal" min="0"></label></div>
-      <div class="two"><label>Carboidrato (g)<input id="mC" type="number" inputmode="decimal" min="0"></label><label>Gordura (g)<input id="mF" type="number" inputmode="decimal" min="0"></label></div>
-      ${targetSelect()}<button class="btn primary" data-act="saveManual">Salvar no dia</button></div>`;
+    body=`<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${esc(t('manual_title'))}</h2>
+      <label>${esc(t('what_ate'))}<input id="mName" type="text" placeholder="${esc(t('ph_cake'))}"></label>
+      <div class="two"><label>${esc(t('calories_kcal'))}<input id="mK" type="number" inputmode="decimal" min="0"></label><label>${esc(t('protein_g'))}<input id="mP" type="number" inputmode="decimal" min="0"></label></div>
+      <div class="two"><label>${esc(t('carb_g'))}<input id="mC" type="number" inputmode="decimal" min="0"></label><label>${esc(t('fat_g'))}<input id="mF" type="number" inputmode="decimal" min="0"></label></div>
+      ${targetSelect()}<button class="btn primary" data-act="saveManual">${esc(t('save_day'))}</button></div>`;
   }
   return dateBar()+`<div class="seg">${seg}</div>`+body;
 }
@@ -389,78 +541,85 @@ async function weekData(){
 }
 function weekReport(keys){
   const T=cfg().targets;let bal=0,n=0;
-  const lines=keys.map(k=>{const d=S.days[k],t=dayTotals(d),has=Object.keys(d.meals).length||d.extras.length;
-    if(has){bal+=t.kcal-T.kcal;n++}
-    const dt=fromKey(k).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
-    const ex=d.extras.length?` | fora do plano: ${d.extras.map(e=>e.name+' '+r0(e.kcal)+' kcal').join(', ')}`:'';
-    const w=d.wellbeing||{};const wb=[w.sleep!=null?'sono '+w.sleep+' h':'',w.sleepQ?'qualidade '+w.sleepQ+'/5':'',w.stress?'estresse '+w.stress+'/5':''].filter(Boolean).join(', ');
-    return has?`${dt}: ${r0(t.kcal)} kcal (meta ${T.kcal}), proteína ${r0(t.p)} g, carbo ${r0(t.c)} g, gordura ${r0(t.f)} g${wb?' | '+wb:''}${ex}`:`${dt}: sem registro${wb?' | '+wb:''}`}).join('\n');
-  return `Resumo de ${fromKey(keys[0]).toLocaleDateString('pt-BR')} a ${fromKey(keys[6]).toLocaleDateString('pt-BR')}\n${lines}\nSaldo dos ${n} dias registrados: ${bal>=0?'+':''}${r0(bal)} kcal em relação à meta.`;
+  const lines=keys.map(k=>{const d=S.days[k],tt=dayTotals(d),has=Object.keys(d.meals).length||d.extras.length;
+    if(has){bal+=tt.kcal-T.kcal;n++}
+    const dt=dloc(k,{weekday:'short',day:'2-digit',month:'2-digit'});
+    const ex=d.extras.length?t('rep_off',{x:d.extras.map(e=>extraName(e)+' '+r0(e.kcal)+' kcal').join(', ')}):'';
+    const w=d.wellbeing||{};
+    const wbp=[w.sleep!=null?t('rep_sleep',{h:w.sleep}):'',w.sleepQ?t('rep_q',{n:w.sleepQ}):'',w.stress?t('rep_stress',{n:w.stress}):''].filter(Boolean).join(', ');
+    const wb=wbp?' | '+wbp:'';
+    return has?t('rep_day',{d:dt,k:r0(tt.kcal),t:T.kcal,p:r0(tt.p),c:r0(tt.c),f:r0(tt.f),wb,ex}):t('rep_none',{d:dt,wb});
+  }).join('\n');
+  return t('rep_head',{a:dloc(keys[0]),b:dloc(keys[6])})+'\n'+lines+'\n'+t('rep_bal',{n,s:(bal>=0?'+':'')+r0(bal)});
 }
 function viewSemana(){
-  const keys=S.weekKeys||[];if(!keys.length)return dateBar()+'<div class="card muted">Carregando a semana…</div>';
+  const keys=S.weekKeys||[];if(!keys.length)return dateBar()+`<div class="card muted">${esc(t('loading_week'))}</div>`;
   const T=cfg().targets;const rows=keys.map(k=>({k,t:dayTotals(S.days[k]),has:Object.keys(S.days[k].meals).length||S.days[k].extras.length}));
   const max=Math.max(T.kcal*1.25,...rows.map(r=>r.t.kcal),1);
   let bal=0,n=0;rows.forEach(r=>{if(r.has){bal+=r.t.kcal-T.kcal;n++}});
   const PH=120;
   const bars=rows.map(r=>`<div class="bcol"><i class="${r.t.kcal>T.kcal?'over':''}" style="height:${r.has?Math.max(2,Math.round(r.t.kcal/max*PH)):0}px"></i></div>`).join('');
-  const labs=rows.map(r=>`<div class="lcol"><span class="num">${r.has?r0(r.t.kcal):'–'}</span><span>${esc(fromKey(r.k).toLocaleDateString('pt-BR',{weekday:'narrow'}))}</span></div>`).join('');
+  const labs=rows.map(r=>`<div class="lcol"><span class="num">${r.has?r0(r.t.kcal):'–'}</span><span>${esc(dloc(r.k,{weekday:'narrow'}))}</span></div>`).join('');
   const rep=weekReport(keys);
   const trs=rows.map(r=>{const w=S.days[r.k].wellbeing||{};
-    return `<tr><td>${esc(fromKey(r.k).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit'}))}</td><td class="num">${w.sleep!=null?w.sleep+' h':'–'}</td><td class="num">${w.sleepQ?w.sleepQ+'/5':'–'}</td><td class="num">${w.stress?w.stress+'/5':'–'}</td><td class="num">${r.has?r0(r.t.c)+' g':'–'}</td><td class="num">${r.has?r0(r.t.kcal):'–'}</td></tr>`}).join('');
-  const wbTable=`<div class="card"><h2>Sono, estresse e comida</h2><div style="overflow-x:auto;margin-top:8px"><table class="wb"><thead><tr><th>Dia</th><th>Sono</th><th>Qualid.</th><th>Estresse</th><th>Carbo</th><th>kcal</th></tr></thead><tbody>${trs}</tbody></table></div>
-    <div class="small muted" style="margin-top:8px">Com 2 a 3 semanas de registros, dá para olhar se nos dias de sono curto ou mais estresse o carboidrato sobe.</div></div>`;
-  return dateBar()+`<div class="card"><h2>Semana até ${esc(fromKey(S.date).toLocaleDateString('pt-BR',{day:'numeric',month:'short'}))}</h2>
-    <div class="row between" style="margin-top:8px"><span class="muted small">Meta diária ${T.kcal} kcal</span>
-    <b class="${bal>0?'status over':'status'}">${n?(bal>0?`+${r0(bal)} kcal acima`:`${r0(Math.abs(bal))} kcal abaixo`):'sem registros'}</b></div>
-    <div role="img" aria-label="Calorias por dia na semana"><div class="plot" style="height:${PH}px"><div class="line" style="bottom:${Math.round(T.kcal/max*PH)}px"></div>${bars}</div><div class="labs">${labs}</div></div>
-    <div class="small muted" style="margin-top:6px">A linha tracejada é a meta. Barras vermelhas passaram da meta.</div></div>
+    return `<tr><td>${esc(dloc(r.k,{weekday:'short',day:'2-digit'}))}</td><td class="num">${w.sleep!=null?w.sleep+' h':'–'}</td><td class="num">${w.sleepQ?w.sleepQ+'/5':'–'}</td><td class="num">${w.stress?w.stress+'/5':'–'}</td><td class="num">${r.has?r0(r.t.c)+' g':'–'}</td><td class="num">${r.has?r0(r.t.kcal):'–'}</td></tr>`}).join('');
+  const wbTable=`<div class="card"><h2>${esc(t('wb_table_title'))}</h2><div style="overflow-x:auto;margin-top:8px"><table class="wb"><thead><tr><th>${esc(t('th_day'))}</th><th>${esc(t('th_sleep'))}</th><th>${esc(t('th_q'))}</th><th>${esc(t('th_stress'))}</th><th>${esc(t('th_carb'))}</th><th>kcal</th></tr></thead><tbody>${trs}</tbody></table></div>
+    <div class="small muted" style="margin-top:8px">${esc(t('wb_note'))}</div></div>`;
+  const balTxt=n?(bal>0?t('bal_over',{n:r0(bal)}):t('bal_under',{n:r0(Math.abs(bal))})):t('bal_none');
+  return dateBar()+`<div class="card"><h2>${esc(t('week_until',{d:dloc(S.date,{day:'numeric',month:'short'})}))}</h2>
+    <div class="row between" style="margin-top:8px"><span class="muted small">${esc(t('daily_goal',{n:T.kcal}))}</span>
+    <b class="${bal>0?'status over':'status'}">${esc(balTxt)}</b></div>
+    <div role="img" aria-label="${esc(t('chart_aria'))}"><div class="plot" style="height:${PH}px"><div class="line" style="bottom:${Math.round(T.kcal/max*PH)}px"></div>${bars}</div><div class="labs">${labs}</div></div>
+    <div class="small muted" style="margin-top:6px">${esc(t('chart_note'))}</div></div>
     ${wbTable}
-    <div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>Relatório para a nutricionista</h2>
+    <div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>${esc(t('report_title'))}</h2>
     <textarea id="rep" readonly>${esc(rep)}</textarea>
-    <button class="btn primary" data-act="copyReport">Copiar relatório</button><div id="repmsg" class="small muted"></div></div>`;
+    <button class="btn primary" data-act="copyReport">${esc(t('copy_report'))}</button><div id="repmsg" class="small muted"></div></div>`;
 }
 function viewAjustes(){
   const c=cfg(),T=c.targets;
-  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Metas do dia</h2>
-    <div class="two"><label>Calorias (kcal)<input id="tK" type="number" inputmode="decimal" value="${T.kcal}"></label><label>Proteína (g)<input id="tP" type="number" inputmode="decimal" value="${T.p}"></label></div>
-    <div class="two"><label>Carboidrato (g)<input id="tC" type="number" inputmode="decimal" value="${T.c}"></label><label>Gordura (g)<input id="tF" type="number" inputmode="decimal" value="${T.f}"></label></div>
-    <button class="btn primary" data-act="saveTargets">Salvar metas</button>
-    <div class="small muted">Metas iniciais copiadas do app da nutricionista. Se ela reajustar, atualize aqui.</div></div>
-  <div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Horários das refeições</h2>
-    <div class="two">${MEALS.map(m=>`<label>${esc(PLAN[m].name)}<input id="time_${m}" type="time" value="${esc(c.times[m])}"></label>`).join('')}</div>
-    <button class="btn" data-act="saveTimes">Salvar horários</button></div>
-  <div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Senha do app</h2>
-    <div class="small muted">${c.pin?'A senha está ativa. O app pede a senha ao abrir e depois de alguns minutos fora.':'Sem senha ainda. Crie uma para travar o app ao abrir.'}</div>
-    <label>${c.pin?'Nova senha':'Senha (mínimo 4 caracteres)'}<input id="pin1" type="password" autocomplete="new-password"></label>
-    <div class="row"><button class="btn primary grow" data-act="setPin">${c.pin?'Trocar senha':'Criar senha'}</button>${c.pin?'<button class="btn" data-act="lockNow">Travar agora</button><button class="btn" data-act="removePin">Remover</button>':''}</div>
-    <div class="small muted">É um bloqueio dentro do app, guardado neste aparelho. Se esquecer a senha, restaure um backup feito antes ou limpe os dados do app.</div></div>
+  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${esc(t('goals_title'))}</h2>
+    <div class="two"><label>${esc(t('calories_kcal'))}<input id="tK" type="number" inputmode="decimal" value="${T.kcal}"></label><label>${esc(t('protein_g'))}<input id="tP" type="number" inputmode="decimal" value="${T.p}"></label></div>
+    <div class="two"><label>${esc(t('carb_g'))}<input id="tC" type="number" inputmode="decimal" value="${T.c}"></label><label>${esc(t('fat_g'))}<input id="tF" type="number" inputmode="decimal" value="${T.f}"></label></div>
+    <button class="btn primary" data-act="saveTargets">${esc(t('save_goals'))}</button>
+    <div class="small muted">${esc(t('goals_note'))}</div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${esc(t('times_title'))}</h2>
+    <div class="two">${MEALS.map(m=>`<label>${esc(mealName(m))}<input id="time_${m}" type="time" value="${esc(c.times[m])}"></label>`).join('')}</div>
+    <button class="btn" data-act="saveTimes">${esc(t('save_times'))}</button></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${esc(t('pwd_title'))}</h2>
+    <div class="small muted">${esc(c.pin?t('pwd_on'):t('pwd_off'))}</div>
+    <label>${esc(c.pin?t('pwd_new'):t('pwd_create_label'))}<input id="pin1" type="password" autocomplete="new-password"></label>
+    <div class="row"><button class="btn primary grow" data-act="setPin">${esc(c.pin?t('pwd_change'):t('pwd_create'))}</button>${c.pin?`<button class="btn" data-act="lockNow">${esc(t('lock_now'))}</button><button class="btn" data-act="removePin">${esc(t('remove'))}</button>`:''}</div>
+    <div class="small muted">${esc(t('pwd_note'))}</div></div>
   ${gCard()}
-  <div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Backup</h2>
-    <div class="small muted">Salva todos os seus registros num arquivo. Guarde no iCloud ou mande para você mesma. Restaurar substitui o que está no aparelho.</div>
-    <button class="btn primary" data-act="exportData">Salvar backup</button>
-    <label>Restaurar de um arquivo<input id="restoreFile" type="file" accept="application/json,.json" data-chg="restore"></label><div id="bkmsg" class="small muted"></div></div>
-  <div class="card small muted"><b style="color:var(--ink)">Onde ficam seus dados:</b> ${gget('on')==='1'?'neste aparelho e no seu Google Drive (arquivo diario-dados.json).':'só neste aparelho. Não apague os dados do Safari. Faça backup de vez em quando, pelo cartão acima.'}<br><br>
-    <b style="color:var(--ink)">Valores nutricionais:</b> são aproximados, de tabelas padrão. Quando houver rótulo, prefira “Só calorias” com os números da embalagem.</div>`;
+  <div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${esc(t('bk_title'))}</h2>
+    <div class="small muted">${esc(t('bk_note'))}</div>
+    <button class="btn primary" data-act="exportData">${esc(t('bk_save'))}</button>
+    <label>${esc(t('bk_restore'))}<input id="restoreFile" type="file" accept="application/json,.json" data-chg="restore"></label><div id="bkmsg" class="small muted"></div></div>
+  <div class="card small muted"><b style="color:var(--ink)">${esc(t('data_where'))}</b> ${esc(gget('on')==='1'?t('data_drive'):t('data_local'))}<br><br>
+    <b style="color:var(--ink)">${esc(t('values_where'))}</b> ${esc(t('values_note'))}<br><br>${esc(t('disclaimer'))}</div>`;
 }
 function lockView(){
-  return `<div class="wrap"><div class="lock"><h1>Meu Diário Alimentar</h1><div class="muted">Digite a senha para abrir.</div>
-    <input id="unl" type="password" autocomplete="current-password" placeholder="Senha" aria-label="Senha">
-    <button class="btn primary" data-act="unlock">Abrir</button><div id="unlmsg" class="msg err" hidden>Senha incorreta.</div></div></div>`;
+  return `<div class="lock"><h1>${esc(t('app'))}</h1><div class="muted">${esc(t('lock_prompt'))}</div>
+    <input id="unl" type="password" autocomplete="current-password" placeholder="${esc(t('pw_ph'))}" aria-label="${esc(t('pw_ph'))}">
+    <button class="btn primary" data-act="unlock">${esc(t('open'))}</button><div id="unlmsg" class="msg err" hidden>${esc(t('wrong'))}</div></div>`;
 }
 function navHtml(){
-  const t=[['hoje','Hoje'],['add','Adicionar'],['semana','Semana'],['ajustes','Ajustes']];
-  return `<nav class="nav" aria-label="Seções">${t.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="tab" data-arg="${x[0]}" ${S.tab===x[0]?'aria-current="page"':''}>${x[1]}</button>`).join('')}</nav>`;
+  const items=[['hoje',t('today')],['add',t('nav_add')],['semana',t('nav_week')],['ajustes',t('nav_set')]];
+  return `<nav class="nav" aria-label="${esc(t('nav_aria'))}">${items.map(x=>`<button class="${S.tab===x[0]?'on':''}" data-act="tab" data-arg="${x[0]}" ${S.tab===x[0]?'aria-current="page"':''}>${esc(x[1])}</button>`).join('')}</nav>`;
 }
 function render(){
   const app=$('#app');
-  if(S.locked){app.innerHTML=lockView();return}
+  if(S.locked){app.innerHTML=`<div class="wrap">${appBar()}${lockView()}</div>`;return}
   let body='';
   if(S.tab==='hoje')body=viewHoje();else if(S.tab==='add')body=viewAdd();else if(S.tab==='semana')body=viewSemana();else body=viewAjustes();
-  const note=(S.notice?`<div class="msg err">${esc(S.notice)}</div>`:'')+((gget('on')==='1'&&S.g.state==='auth'&&S.tab!=='ajustes')?'<div class="msg row between"><span>Google Drive: a sessão expirou.</span><button class="btn sm primary" data-act="gConnect">Reconectar</button></div>':'');
-  app.innerHTML=`<div class="wrap">${note}${body}</div>${navHtml()}`;
+  const note=(S.notice?`<div class="msg err">${esc(UI[S.notice]?t(S.notice):S.notice)}</div>`:'')+((gget('on')==='1'&&S.g.state==='auth'&&S.tab!=='ajustes')?`<div class="msg row between"><span>${esc(t('g_banner'))}</span><button class="btn sm primary" data-act="gConnect">${esc(t('g_reconnect'))}</button></div>`:'');
+  app.innerHTML=`<div class="wrap">${appBar()}${note}${body}</div>${navHtml()}`;
 }
-
+function applyLang(){
+  document.documentElement.lang=LANGS[LI].loc;
+  document.title=t('app');
+}
 
 /* ---------- Google Drive (sincronização) ---------- */
 const G={CLIENT_ID:'865755848116-r3e5r02bs04cs4a5h9rgesvdgvf4cb4m.apps.googleusercontent.com',
@@ -542,31 +701,31 @@ async function syncNow(manual){
     if(m.changedLocal){changed=true;S.days={};S.profile=normProfile(await store.getProfile());await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData()}
     S.g.state='ok';S.g.err='';S.g.last=Date.now();gset('last',String(S.g.last));
   }catch(e){
-    if(e&&e.code===401){S.g.state='auth'}else{S.g.state='err';S.g.err='Não consegui sincronizar agora. Seus dados continuam salvos neste aparelho.'}
+    if(e&&e.code===401){S.g.state='auth'}else{S.g.state='err'}
   }
   syncing=false;
   if(manual||changed||S.g.state!==was)render();
 }
 function gCard(){
   const on=gget('on')==='1',st=S.g.state;
-  let status='Não conectado.';
+  let status=t('g_off');
   if(on){
-    if(st==='busy')status='Sincronizando…';
-    else if(st==='auth')status='Conectado, mas a sessão expirou (isso acontece a cada hora). Toque em Reconectar.';
-    else if(st==='err')status=esc(S.g.err);
-    else status='Conectado'+(S.g.last?' · última sincronização às '+new Date(S.g.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')+'.';
+    if(st==='busy')status=t('g_busy');
+    else if(st==='auth')status=t('g_auth');
+    else if(st==='err')status=t('g_err');
+    else status=t('g_ok')+(S.g.last?t('g_last',{h:new Date(S.g.last).toLocaleTimeString(LANGS[LI].loc,{hour:'2-digit',minute:'2-digit'})}):'')+'.';
   }
   return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Google Drive</h2>
-    <div>${status}</div>
-    <div class="small muted">Seus registros ficam num arquivo chamado diario-dados.json, no seu Drive, e também ficam copiados neste aparelho. O app só enxerga esse arquivo, não o resto do seu Drive.</div>
-    <div class="row">${!on?'<button class="btn primary grow" data-act="gConnect">Conectar ao Google Drive</button>':`<button class="btn primary grow" data-act="gSync">Sincronizar agora</button>${st==='auth'?'<button class="btn" data-act="gConnect">Reconectar</button>':''}<button class="btn" data-act="gOff">Desconectar</button>`}</div></div>`;
+    <div>${esc(status)}</div>
+    <div class="small muted">${esc(t('g_info'))}</div>
+    <div class="row">${!on?`<button class="btn primary grow" data-act="gConnect">${esc(t('g_connect'))}</button>`:`<button class="btn primary grow" data-act="gSync">${esc(t('g_sync'))}</button>${st==='auth'?`<button class="btn" data-act="gConnect">${esc(t('g_reconnect'))}</button>`:''}<button class="btn" data-act="gOff">${esc(t('g_disconnect'))}</button>`}</div></div>`;
 }
 
 /* ---------- salvar extras / substituir refeição ---------- */
 async function saveEntries(entries,src){
   const day=curDay();
   if(S.target==='extra'){entries.forEach(e=>day.extras.push(Object.assign({id:uid(),src,t:Date.now()},e)))}
-  else{day.meals[S.target]={items:entries.map(e=>({name:e.name,g:e.g||0,kcal:e.kcal,p:e.p,c:e.c,f:e.f})),at:Date.now(),src}}
+  else{day.meals[S.target]={items:entries.map(e=>({name:e.name,food:e.food,g:e.g||0,kcal:e.kcal,p:e.p,c:e.c,f:e.f})),at:Date.now(),src}}
   const ok=await persistDay(S.date);
   if(ok){S.tab='hoje';S.openMeal=null}
   render();
@@ -578,6 +737,8 @@ const act={
   async prevDay(){S.date=addDays(S.date,-1);S.openMeal=null;await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData();render()},
   async nextDay(){S.date=addDays(S.date,1);S.openMeal=null;await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData();render()},
   async today(){S.date=keyOf(new Date());S.openMeal=null;await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData();render()},
+  langMenu(){S.langOpen=!S.langOpen;render()},
+  setLang(i){LI=+i;try{localStorage.setItem('diario:lang',LANGS[LI].c)}catch(e){}S.langOpen=false;applyLang();render()},
   openMeal(id){S.openMeal=id;S.draft=draftFromDay(id);render()},
   closeMeal(){S.openMeal=null;render()},
   preset(i){const m=PLAN[S.draft.meal];S.draft.picks=m.presets[+i].picks.slice();S.draft.grams=m.slots.map(()=>null);render()},
@@ -588,27 +749,27 @@ const act={
     await persistDay(S.date);S.openMeal=null;render();
   },
   async clearMeal(){delete curDay().meals[S.draft.meal];await persistDay(S.date);S.openMeal=null;render()},
+  async delExtra(id){const d=curDay();d.extras=d.extras.filter(e=>e.id!==id);await persistDay(S.date);render()},
   async setWb(arg){
     const p=arg.split(':'),k=p[0],v=+p[1],d=curDay();d.wellbeing=d.wellbeing||{};
     d.wellbeing[k]=d.wellbeing[k]===v?null:v;await persistDay(S.date);render();
   },
-  async delExtra(id){const d=curDay();d.extras=d.extras.filter(e=>e.id!==id);await persistDay(S.date);render()},
   addMode(m){S.addMode=m;render()},
   async saveFood(){
     const id=$('#foodSel').value,g=num($('#foodG').value);if(!g){$('#foodG').focus();return}
-    const k=calc(id,g);await saveEntries([{name:FOODS[id][0],g,kcal:r1(k.kcal),p:r1(k.p),c:r1(k.c),f:r1(k.f)}],'tabela');
+    const k=calc(id,g);await saveEntries([{name:FN[id][0],food:id,g,kcal:r1(k.kcal),p:r1(k.p),c:r1(k.c),f:r1(k.f)}],'tabela');
   },
   async saveManual(){
-    const name=$('#mName').value.trim()||'Sem nome',kcal=num($('#mK').value);if(!kcal){$('#mK').focus();return}
+    const name=$('#mName').value.trim()||t('no_name'),kcal=num($('#mK').value);if(!kcal){$('#mK').focus();return}
     await saveEntries([{name,g:0,kcal,p:num($('#mP').value),c:num($('#mC').value),f:num($('#mF').value)}],'manual');
   },
   async saveTargets(){
-    const t={kcal:num($('#tK').value)||DEFAULTS.targets.kcal,p:num($('#tP').value)||DEFAULTS.targets.p,c:num($('#tC').value)||DEFAULTS.targets.c,f:num($('#tF').value)||DEFAULTS.targets.f};
-    S.profile.targets=t;await persistProfile();render();
+    const tg={kcal:num($('#tK').value)||DEFAULTS.targets.kcal,p:num($('#tP').value)||DEFAULTS.targets.p,c:num($('#tC').value)||DEFAULTS.targets.c,f:num($('#tF').value)||DEFAULTS.targets.f};
+    S.profile.targets=tg;await persistProfile();render();
   },
   async saveTimes(){MEALS.forEach(m=>{const v=$('#time_'+m).value;if(v)S.profile.times[m]=v});await persistProfile();render()},
   async setPin(){
-    const v=$('#pin1').value;if(v.length<4){$('#pin1').focus();S.notice='A senha precisa ter pelo menos 4 caracteres.';render();return}
+    const v=$('#pin1').value;if(v.length<4){$('#pin1').focus();S.notice='pwd_short';render();return}
     const salt=uid()+uid();S.profile.pin={salt,hash:await hashPin(v,salt)};S.notice='';await persistProfile();render();
   },
   async removePin(){S.profile.pin=null;await persistProfile();render()},
@@ -626,43 +787,46 @@ const act={
     const blob=new Blob([JSON.stringify({app:'diario',v:1,data:o})],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='diario-backup-'+keyOf(new Date())+'.json';
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    $('#bkmsg').textContent='Backup gerado. Procure o arquivo em Arquivos > Downloads.';
+    $('#bkmsg').textContent=t('bk_done');
   },
   async copyReport(){
     const ta=$('#rep'),msg=$('#repmsg');
-    try{await navigator.clipboard.writeText(ta.value);msg.textContent='Relatório copiado. Cole no WhatsApp ou no e-mail.'}
-    catch(e){ta.focus();ta.select();msg.textContent='Selecionei o texto. Toque e segure para copiar.'}
+    try{await navigator.clipboard.writeText(ta.value);msg.textContent=t('copied')}
+    catch(e){ta.focus();ta.select();msg.textContent=t('selected')}
   }
 };
 document.addEventListener('click',e=>{
+  if(S.langOpen&&!e.target.closest('.langwrap')){S.langOpen=false;render()}
   const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
   const f=act[b.dataset.act];if(f)f(b.dataset.arg);
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='unl')act.unlock()});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='unl')act.unlock();
+  if(e.key==='Escape'&&S.langOpen){S.langOpen=false;render()}
+});
 document.addEventListener('change',e=>{
-  const t=e.target,k=t.dataset&&t.dataset.chg;if(!k)return;
-  if(k==='slotSel'){const si=+t.dataset.i;S.draft.picks[si]=+t.value;S.draft.grams[si]=null;render()}
-  else if(k==='restore'){
-    const f=t.files&&t.files[0];if(!f)return;const msg=$('#bkmsg');
-    f.text().then(txt=>{
-      const j=JSON.parse(txt);if(!j||j.app!=='diario'||!j.data)throw new Error('x');
-      Object.keys(j.data).forEach(k=>{if(k.indexOf('diario:')===0&&k.indexOf('diario:g:')!==0)localStorage.setItem(k,j.data[k])});
-      msg.textContent='Backup restaurado. Reabrindo…';setTimeout(()=>location.reload(),700);
-    }).catch(()=>{msg.textContent='Esse arquivo não parece um backup do diário.'});
-  }
+  const el=e.target,k=el.dataset&&el.dataset.chg;if(!k)return;
+  if(k==='slotSel'){const si=+el.dataset.i;S.draft.picks[si]=+el.value;S.draft.grams[si]=null;render()}
   else if(k==='wbSleep'){
-    const d=curDay();d.wellbeing=d.wellbeing||{};const v=num(t.value);d.wellbeing.sleep=t.value.trim()===''?null:Math.min(24,v);
+    const d=curDay();d.wellbeing=d.wellbeing||{};const v=num(el.value);d.wellbeing.sleep=el.value.trim()===''?null:Math.min(24,v);
     persistDay(S.date).then(render);
   }
-  else if(k==='target'){S.target=t.value;render()}
-
+  else if(k==='restore'){
+    const f=el.files&&el.files[0];if(!f)return;const msg=$('#bkmsg');
+    f.text().then(txt=>{
+      const j=JSON.parse(txt);if(!j||j.app!=='diario'||!j.data)throw new Error('x');
+      Object.keys(j.data).forEach(key=>{if(key.indexOf('diario:')===0&&key.indexOf('diario:g:')!==0)localStorage.setItem(key,j.data[key])});
+      msg.textContent=t('bk_ok');setTimeout(()=>location.reload(),700);
+    }).catch(()=>{msg.textContent=t('bk_bad')});
+  }
+  else if(k==='target'){S.target=el.value;render()}
 });
 document.addEventListener('input',e=>{
-  const t=e.target;if(!t.dataset||t.dataset.inp!=='slotG')return;
-  const si=+t.dataset.i;S.draft.grams[si]=num(t.value);
+  const el=e.target;if(!el.dataset||el.dataset.inp!=='slotG')return;
+  const si=+el.dataset.i;S.draft.grams[si]=num(el.value);
   const m=PLAN[S.draft.meal],o=m.slots[si].opts[S.draft.picks[si]];
   $('#sk'+si).textContent=r0(calc(o.food,S.draft.grams[si]).kcal)+' kcal';
-  const tt=sumItems(draftItems(S.draft));$('#edtot').textContent=r0(tt.kcal)+' kcal · '+r0(tt.p)+' g prot.';
+  const tt=sumItems(draftItems(S.draft));$('#edtot').textContent=r0(tt.kcal)+' kcal · '+r0(tt.p)+' g '+t('protein').slice(0,4).toLowerCase()+'.';
 });
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
@@ -674,15 +838,17 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- início ---------- */
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js')}catch(e){}
 (async function start(){
+  LI=detectLang();applyLang();
   const ret=gHandleReturn();
   await store.init();
   S.profile=normProfile(await store.getProfile());
   await loadDay(S.date);
   S.locked=!!S.profile.pin;
   S.g={state:gget('on')==='1'?(tokenOk()?'idle':'auth'):'off',last:+gget('last')||0,err:''};
-  if(ret){S.tab='ajustes';if(ret.error)S.notice=ret.error==='access_denied'?'Você cancelou a conexão com o Google.':'Não consegui conectar ao Google ('+ret.error+').'}
+  if(ret){S.tab='ajustes';if(ret.error)S.notice=ret.error==='access_denied'?t('g_cancel'):t('g_fail',{e:ret.error})}
   render();
   if(gget('on')==='1'&&tokenOk())syncNow(false);
 })();
+
 </script>
 </body></html>
