@@ -53,8 +53,8 @@ button{cursor:pointer}
 .btn.sm{min-height:36px;padding:0 12px;font-size:13px}
 .btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn[disabled]{opacity:.5;cursor:default}
-input,select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
-textarea{min-height:120px;font-size:13px;line-height:1.5}
+input,select,textarea{font-size:16px;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
+textarea{min-height:120px;font-size:16px;line-height:1.5}
 label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .topbar .date{text-align:center;flex:1;min-width:0}
@@ -162,9 +162,10 @@ const UI={
   remove:['Remover','Remove','Quitar'],
   add_something:['+ Adicionar algo que comi','+ Add something I ate','+ Añadir algo que comí'],
   wb_title:['Como estou hoje','How I am today','Cómo estoy hoy'],
-  wb_sleep:['Horas de sono (da última noite)','Hours of sleep (last night)','Horas de sueño (anoche)'],
+  wb_sleep:['Horas de sono (último sono principal)','Hours of sleep (last main sleep)','Horas de sueño (último sueño principal)'],
   wb_sleep_ph:['ex.: 6,5','e.g. 6.5','p. ej.: 6,5'],
   wb_sleepq:['Qualidade do sono (1 ruim, 5 ótima)','Sleep quality (1 poor, 5 great)','Calidad del sueño (1 mala, 5 excelente)'],
+  wb_energy:['Energia hoje (1 muito baixa, 5 ótima)','Energy today (1 very low, 5 great)','Energía hoy (1 muy baja, 5 excelente)'],
   wb_stress:['Estresse hoje (1 calmo, 5 muito estresse)','Stress today (1 calm, 5 very stressed)','Estrés hoy (1 tranquilo, 5 mucho estrés)'],
   save_as:['Salvar como','Save as','Guardar como'],
   as_extra:['Extra, fora do plano','Extra, off plan','Extra, fuera del plan'],
@@ -193,7 +194,7 @@ const UI={
   loading_week:['Carregando a semana…','Loading the week…','Cargando la semana…'],
   loading:['Carregando…','Loading…','Cargando…'],
   wb_table_title:['Sono, estresse e comida','Sleep, stress and food','Sueño, estrés y comida'],
-  th_day:['Dia','Day','Día'],th_sleep:['Sono','Sleep','Sueño'],th_q:['Qualid.','Quality','Calidad'],th_stress:['Estresse','Stress','Estrés'],th_carb:['Carbo','Carbs','Carbo'],
+  th_day:['Dia','Day','Día'],th_sleep:['Sono','Sleep','Sueño'],th_q:['Qualid.','Quality','Calidad'],th_energy:['Energia','Energy','Energía'],th_stress:['Estresse','Stress','Estrés'],th_carb:['Carbo','Carbs','Carbo'],
   wb_note:['Com 2 a 3 semanas de registros, dá para olhar se nos dias de sono curto ou mais estresse o carboidrato sobe.','With 2 to 3 weeks of entries you can check whether carbs go up on days with short sleep or more stress.','Con 2 a 3 semanas de registros se puede ver si los días de poco sueño o más estrés sube el carbohidrato.'],
   report_title:['Relatório para a nutricionista','Report for the nutritionist','Informe para la nutricionista'],
   copy_report:['Copiar relatório','Copy report','Copiar informe'],
@@ -203,7 +204,7 @@ const UI={
   rep_day:['{d}: {k} kcal (meta {t}), proteína {p} g, carbo {c} g, gordura {f} g{wb}{ex}','{d}: {k} kcal (target {t}), protein {p} g, carbs {c} g, fat {f} g{wb}{ex}','{d}: {k} kcal (meta {t}), proteína {p} g, carbo {c} g, grasa {f} g{wb}{ex}'],
   rep_none:['{d}: sem registro{wb}','{d}: no entries{wb}','{d}: sin registro{wb}'],
   rep_off:[' | fora do plano: {x}',' | off plan: {x}',' | fuera del plan: {x}'],
-  rep_sleep:['sono {h} h','sleep {h} h','sueño {h} h'],rep_q:['qualidade {n}/5','quality {n}/5','calidad {n}/5'],rep_stress:['estresse {n}/5','stress {n}/5','estrés {n}/5'],
+  rep_sleep:['sono {h} h','sleep {h} h','sueño {h} h'],rep_q:['qualidade {n}/5','quality {n}/5','calidad {n}/5'],rep_energy:['energia {n}/5','energy {n}/5','energía {n}/5'],rep_stress:['estresse {n}/5','stress {n}/5','estrés {n}/5'],
   rep_bal:['Saldo dos {n} dias registrados: {s} kcal em relação à meta.','Balance over the {n} logged days: {s} kcal compared with the target.','Saldo de los {n} días registrados: {s} kcal respecto a la meta.'],
   goals_title:['Metas do dia','Daily targets','Metas del día'],
   goals_note:['Metas iniciais de exemplo. Ajuste conforme a orientação do seu profissional de saúde.','Example starting targets. Adjust them following your health professional’s advice.','Metas iniciales de ejemplo. Ajústalas según la orientación de tu profesional de la salud.'],
@@ -503,6 +504,7 @@ function wbCard(){
   return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>${esc(t('wb_title'))}</h2>
     <label>${esc(t('wb_sleep'))}<input type="number" inputmode="decimal" min="0" max="24" step="0.5" value="${w.sleep==null?'':w.sleep}" data-chg="wbSleep" placeholder="${esc(t('wb_sleep_ph'))}"></label>
     <div><div class="small muted" style="margin-bottom:6px">${esc(t('wb_sleepq'))}</div><div class="chips">${chips('sleepQ')}</div></div>
+    <div><div class="small muted" style="margin-bottom:6px">${esc(t('wb_energy'))}</div><div class="chips">${chips('energy')}</div></div>
     <div><div class="small muted" style="margin-bottom:6px">${esc(t('wb_stress'))}</div><div class="chips">${chips('stress')}</div></div></div>`;
 }
 function viewHoje(){
@@ -546,7 +548,7 @@ function weekReport(keys){
     const dt=dloc(k,{weekday:'short',day:'2-digit',month:'2-digit'});
     const ex=d.extras.length?t('rep_off',{x:d.extras.map(e=>extraName(e)+' '+r0(e.kcal)+' kcal').join(', ')}):'';
     const w=d.wellbeing||{};
-    const wbp=[w.sleep!=null?t('rep_sleep',{h:w.sleep}):'',w.sleepQ?t('rep_q',{n:w.sleepQ}):'',w.stress?t('rep_stress',{n:w.stress}):''].filter(Boolean).join(', ');
+    const wbp=[w.sleep!=null?t('rep_sleep',{h:w.sleep}):'',w.sleepQ?t('rep_q',{n:w.sleepQ}):'',w.energy?t('rep_energy',{n:w.energy}):'',w.stress?t('rep_stress',{n:w.stress}):''].filter(Boolean).join(', ');
     const wb=wbp?' | '+wbp:'';
     return has?t('rep_day',{d:dt,k:r0(tt.kcal),t:T.kcal,p:r0(tt.p),c:r0(tt.c),f:r0(tt.f),wb,ex}):t('rep_none',{d:dt,wb});
   }).join('\n');
@@ -562,8 +564,8 @@ function viewSemana(){
   const labs=rows.map(r=>`<div class="lcol"><span class="num">${r.has?r0(r.t.kcal):'–'}</span><span>${esc(dloc(r.k,{weekday:'narrow'}))}</span></div>`).join('');
   const rep=weekReport(keys);
   const trs=rows.map(r=>{const w=S.days[r.k].wellbeing||{};
-    return `<tr><td>${esc(dloc(r.k,{weekday:'short',day:'2-digit'}))}</td><td class="num">${w.sleep!=null?w.sleep+' h':'–'}</td><td class="num">${w.sleepQ?w.sleepQ+'/5':'–'}</td><td class="num">${w.stress?w.stress+'/5':'–'}</td><td class="num">${r.has?r0(r.t.c)+' g':'–'}</td><td class="num">${r.has?r0(r.t.kcal):'–'}</td></tr>`}).join('');
-  const wbTable=`<div class="card"><h2>${esc(t('wb_table_title'))}</h2><div style="overflow-x:auto;margin-top:8px"><table class="wb"><thead><tr><th>${esc(t('th_day'))}</th><th>${esc(t('th_sleep'))}</th><th>${esc(t('th_q'))}</th><th>${esc(t('th_stress'))}</th><th>${esc(t('th_carb'))}</th><th>kcal</th></tr></thead><tbody>${trs}</tbody></table></div>
+    return `<tr><td>${esc(dloc(r.k,{weekday:'short',day:'2-digit'}))}</td><td class="num">${w.sleep!=null?w.sleep+' h':'–'}</td><td class="num">${w.sleepQ?w.sleepQ+'/5':'–'}</td><td class="num">${w.energy?w.energy+'/5':'–'}</td><td class="num">${w.stress?w.stress+'/5':'–'}</td><td class="num">${r.has?r0(r.t.c)+' g':'–'}</td><td class="num">${r.has?r0(r.t.kcal):'–'}</td></tr>`}).join('');
+  const wbTable=`<div class="card"><h2>${esc(t('wb_table_title'))}</h2><div style="overflow-x:auto;margin-top:8px"><table class="wb"><thead><tr><th>${esc(t('th_day'))}</th><th>${esc(t('th_sleep'))}</th><th>${esc(t('th_q'))}</th><th>${esc(t('th_energy'))}</th><th>${esc(t('th_stress'))}</th><th>${esc(t('th_carb'))}</th><th>kcal</th></tr></thead><tbody>${trs}</tbody></table></div>
     <div class="small muted" style="margin-top:8px">${esc(t('wb_note'))}</div></div>`;
   const balTxt=n?(bal>0?t('bal_over',{n:r0(bal)}):t('bal_under',{n:r0(Math.abs(bal))})):t('bal_none');
   return dateBar()+`<div class="card"><h2>${esc(t('week_until',{d:dloc(S.date,{day:'numeric',month:'short'})}))}</h2>
