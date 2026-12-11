@@ -266,12 +266,12 @@ async function hashPin(pin,salt){
 /* ---------- estado ---------- */
 const S={tab:'hoje',date:keyOf(new Date()),profile:null,days:{},openMeal:null,draft:null,
   addMode:'alimento',target:'extra',
-  locked:false,saving:'',notice:''};
+  locked:false,saving:'',g:{state:'off',last:0,err:''},notice:''};
 const cfg=()=>S.profile;
 const curDay=()=>S.days[S.date]||(S.days[S.date]=emptyDay());
 async function loadDay(k){if(!S.days[k]){const d=await store.getDay(k);S.days[k]=d&&typeof d==='object'?Object.assign(emptyDay(),d):emptyDay()}return S.days[k]}
-async function persistDay(k){const ok=await store.setDay(k,S.days[k]);S.notice=ok?'':'Não consegui salvar agora. Tente de novo em instantes.';return ok}
-async function persistProfile(){const ok=await store.setProfile(S.profile);S.notice=ok?'':'Não consegui salvar as configurações agora.';return ok}
+async function persistDay(k){S.days[k].u=Date.now();const ok=await store.setDay(k,S.days[k]);S.notice=ok?'':'Não consegui salvar agora. Tente de novo em instantes.';if(ok)scheduleSync();return ok}
+async function persistProfile(){S.profile.u=Date.now();const ok=await store.setProfile(S.profile);S.notice=ok?'':'Não consegui salvar as configurações agora.';if(ok)scheduleSync();return ok}
 
 /* ---------- editor de refeição ---------- */
 function defaultDraft(mealId){
@@ -435,11 +435,12 @@ function viewAjustes(){
     <label>${c.pin?'Nova senha':'Senha (mínimo 4 caracteres)'}<input id="pin1" type="password" autocomplete="new-password"></label>
     <div class="row"><button class="btn primary grow" data-act="setPin">${c.pin?'Trocar senha':'Criar senha'}</button>${c.pin?'<button class="btn" data-act="lockNow">Travar agora</button><button class="btn" data-act="removePin">Remover</button>':''}</div>
     <div class="small muted">É um bloqueio dentro do app, guardado neste aparelho. Se esquecer a senha, restaure um backup feito antes ou limpe os dados do app.</div></div>
+  ${gCard()}
   <div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Backup</h2>
     <div class="small muted">Salva todos os seus registros num arquivo. Guarde no iCloud ou mande para você mesma. Restaurar substitui o que está no aparelho.</div>
     <button class="btn primary" data-act="exportData">Salvar backup</button>
     <label>Restaurar de um arquivo<input id="restoreFile" type="file" accept="application/json,.json" data-chg="restore"></label><div id="bkmsg" class="small muted"></div></div>
-  <div class="card small muted"><b style="color:var(--ink)">Onde ficam seus dados:</b> só neste aparelho. Não apague os dados do Safari. Faça backup de vez em quando, pelo cartão acima.<br><br>
+  <div class="card small muted"><b style="color:var(--ink)">Onde ficam seus dados:</b> ${gget('on')==='1'?'neste aparelho e no seu Google Drive (arquivo diario-dados.json).':'só neste aparelho. Não apague os dados do Safari. Faça backup de vez em quando, pelo cartão acima.'}<br><br>
     <b style="color:var(--ink)">Valores nutricionais:</b> são aproximados, de tabelas padrão. Quando houver rótulo, prefira “Só calorias” com os números da embalagem.</div>`;
 }
 function lockView(){
@@ -456,8 +457,109 @@ function render(){
   if(S.locked){app.innerHTML=lockView();return}
   let body='';
   if(S.tab==='hoje')body=viewHoje();else if(S.tab==='add')body=viewAdd();else if(S.tab==='semana')body=viewSemana();else body=viewAjustes();
-  const note=S.notice?`<div class="msg err">${esc(S.notice)}</div>`:'';
+  const note=(S.notice?`<div class="msg err">${esc(S.notice)}</div>`:'')+((gget('on')==='1'&&S.g.state==='auth'&&S.tab!=='ajustes')?'<div class="msg row between"><span>Google Drive: a sessão expirou.</span><button class="btn sm primary" data-act="gConnect">Reconectar</button></div>':'');
   app.innerHTML=`<div class="wrap">${note}${body}</div>${navHtml()}`;
+}
+
+
+/* ---------- Google Drive (sincronização) ---------- */
+const G={CLIENT_ID:'865755848116-r3e5r02bs04cs4a5h9rgesvdgvf4cb4m.apps.googleusercontent.com',
+  REDIRECT:'https://pquental.github.io/Diario/',SCOPE:'https://www.googleapis.com/auth/drive.file',FILE:'diario-dados.json'};
+const gget=k=>{try{return localStorage.getItem('diario:g:'+k)}catch(e){return null}};
+const gset=(k,v)=>{try{if(v==null)localStorage.removeItem('diario:g:'+k);else localStorage.setItem('diario:g:'+k,v)}catch(e){}};
+const tokenOk=()=>!!gget('token')&&Date.now()<(+gget('exp')||0)-60000;
+function normProfile(p){const o=Object.assign({},DEFAULTS,p||{});o.targets=Object.assign({},DEFAULTS.targets,o.targets||{});o.times=Object.assign({},DEFAULTS.times,o.times||{});return o}
+function gStart(){
+  const st=uid()+uid();gset('state',st);
+  const q=new URLSearchParams({client_id:G.CLIENT_ID,redirect_uri:G.REDIRECT,response_type:'token',scope:G.SCOPE,state:st,include_granted_scopes:'true'});
+  location.href='https://accounts.google.com/o/oauth2/v2/auth?'+q.toString();
+}
+function gHandleReturn(){
+  if(location.hash.length<2)return null;
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(!h.get('access_token')&&!h.get('error'))return null;
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  if(h.get('error'))return{error:h.get('error')};
+  if(h.get('state')!==gget('state'))return{error:'state'};
+  gset('token',h.get('access_token'));gset('exp',String(Date.now()+(+h.get('expires_in')||3600)*1000));gset('on','1');gset('state',null);
+  return{ok:true};
+}
+async function gfetch(url,opt){
+  opt=opt||{};
+  const r=await withTimeout(fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+gget('token')},opt.headers||{})})),25000);
+  if(!r.ok){const e=new Error('http '+r.status);e.code=r.status;throw e}
+  return r;
+}
+function localAll(){
+  const days={};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+    if(k&&k.indexOf('diario:day:')===0){try{days[k.slice(11)]=JSON.parse(localStorage.getItem(k))}catch(e){}}}
+  let profile=null;try{profile=JSON.parse(localStorage.getItem('diario:profile')||'null')}catch(e){}
+  return{app:'diario',v:2,at:Date.now(),profile,days};
+}
+function mergeRemote(remote){
+  const local=localAll(),rd=(remote&&remote.days)||{};let changedLocal=false,needUpload=false;
+  for(const k of Object.keys(rd)){
+    const l=local.days[k];
+    if(!l||(rd[k].u||0)>(l.u||0)){localStorage.setItem('diario:day:'+k,JSON.stringify(rd[k]));changedLocal=true}
+  }
+  for(const k of Object.keys(local.days)){const r=rd[k];if(!r||(local.days[k].u||0)>(r.u||0))needUpload=true}
+  const rp=remote&&remote.profile,lp=local.profile;
+  if(rp&&(!lp||(rp.u||0)>(lp.u||0))){localStorage.setItem('diario:profile',JSON.stringify(rp));changedLocal=true}
+  else if(lp&&(!rp||(lp.u||0)>(rp.u||0)))needUpload=true;
+  return{changedLocal,needUpload};
+}
+async function gFind(){
+  const q=encodeURIComponent("name='"+G.FILE+"' and trashed=false");
+  const r=await gfetch('https://www.googleapis.com/drive/v3/files?q='+q+'&fields='+encodeURIComponent('files(id,modifiedTime)')+'&orderBy='+encodeURIComponent('modifiedTime desc')+'&pageSize=5');
+  const j=await r.json();return j.files&&j.files[0]?j.files[0].id:null;
+}
+async function gUpload(id){
+  const body=JSON.stringify(localAll());
+  if(id){await gfetch('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body});return id}
+  const b='diario'+uid();
+  const mp='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:G.FILE,mimeType:'application/json'})+'\r\n--'+b+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+b+'--';
+  const r=await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:mp});
+  return (await r.json()).id;
+}
+let syncing=false,syncTimer=null;
+function scheduleSync(){if(gget('on')!=='1')return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(false),2500)}
+async function syncNow(manual){
+  if(syncing||gget('on')!=='1')return;
+  if(!tokenOk()){const was=S.g.state;S.g.state='auth';if(manual||was!=='auth')render();return}
+  syncing=true;const was=S.g.state;S.g.state='busy';if(manual)render();
+  let changed=false;
+  try{
+    let id=gget('fileId');
+    if(!id){id=await gFind();if(id)gset('fileId',id)}
+    let remote=null;
+    if(id){
+      try{remote=await (await gfetch('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media')).json()}
+      catch(e){if(e.code===404){gset('fileId',null);id=null}else throw e}
+    }
+    const m=mergeRemote(remote);
+    if(!id||m.needUpload){id=await gUpload(id);gset('fileId',id)}
+    if(m.changedLocal){changed=true;S.days={};S.profile=normProfile(await store.getProfile());await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData()}
+    S.g.state='ok';S.g.err='';S.g.last=Date.now();gset('last',String(S.g.last));
+  }catch(e){
+    if(e&&e.code===401){S.g.state='auth'}else{S.g.state='err';S.g.err='Não consegui sincronizar agora. Seus dados continuam salvos neste aparelho.'}
+  }
+  syncing=false;
+  if(manual||changed||S.g.state!==was)render();
+}
+function gCard(){
+  const on=gget('on')==='1',st=S.g.state;
+  let status='Não conectado.';
+  if(on){
+    if(st==='busy')status='Sincronizando…';
+    else if(st==='auth')status='Conectado, mas a sessão expirou (isso acontece a cada hora). Toque em Reconectar.';
+    else if(st==='err')status=esc(S.g.err);
+    else status='Conectado'+(S.g.last?' · última sincronização às '+new Date(S.g.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')+'.';
+  }
+  return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Google Drive</h2>
+    <div>${status}</div>
+    <div class="small muted">Seus registros ficam num arquivo chamado diario-dados.json, no seu Drive, e também ficam copiados neste aparelho. O app só enxerga esse arquivo, não o resto do seu Drive.</div>
+    <div class="row">${!on?'<button class="btn primary grow" data-act="gConnect">Conectar ao Google Drive</button>':`<button class="btn primary grow" data-act="gSync">Sincronizar agora</button>${st==='auth'?'<button class="btn" data-act="gConnect">Reconectar</button>':''}<button class="btn" data-act="gOff">Desconectar</button>`}</div></div>`;
 }
 
 /* ---------- salvar extras / substituir refeição ---------- */
@@ -516,8 +618,11 @@ const act={
     if(p&&(await hashPin(v,p.salt))!==p.hash){$('#unlmsg').hidden=false;return}
     S.locked=false;render();
   },
+  gConnect(){gStart()},
+  gSync(){syncNow(true)},
+  gOff(){['token','exp','on','fileId','last','state'].forEach(k=>gset(k,null));S.g={state:'off',last:0,err:''};render()},
   exportData(){
-    const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('diario:')===0)o[k]=localStorage.getItem(k)}
+    const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('diario:')===0&&k.indexOf('diario:g:')!==0)o[k]=localStorage.getItem(k)}
     const blob=new Blob([JSON.stringify({app:'diario',v:1,data:o})],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='diario-backup-'+keyOf(new Date())+'.json';
     document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -541,7 +646,7 @@ document.addEventListener('change',e=>{
     const f=t.files&&t.files[0];if(!f)return;const msg=$('#bkmsg');
     f.text().then(txt=>{
       const j=JSON.parse(txt);if(!j||j.app!=='diario'||!j.data)throw new Error('x');
-      Object.keys(j.data).forEach(k=>{if(k.indexOf('diario:')===0)localStorage.setItem(k,j.data[k])});
+      Object.keys(j.data).forEach(k=>{if(k.indexOf('diario:')===0&&k.indexOf('diario:g:')!==0)localStorage.setItem(k,j.data[k])});
       msg.textContent='Backup restaurado. Reabrindo…';setTimeout(()=>location.reload(),700);
     }).catch(()=>{msg.textContent='Esse arquivo não parece um backup do diário.'});
   }
@@ -563,19 +668,21 @@ let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){hiddenAt=Date.now();return}
   if(S.profile&&S.profile.pin&&hiddenAt&&Date.now()-hiddenAt>5*60*1000&&!S.locked){S.locked=true;render()}
+  if(gget('on')==='1'&&tokenOk()&&Date.now()-(S.g.last||0)>60000)syncNow(false);
 });
 
 /* ---------- início ---------- */
 try{if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js')}catch(e){}
 (async function start(){
+  const ret=gHandleReturn();
   await store.init();
-  const p=await store.getProfile();
-  S.profile=Object.assign({},DEFAULTS,p||{});
-  S.profile.targets=Object.assign({},DEFAULTS.targets,S.profile.targets||{});
-  S.profile.times=Object.assign({},DEFAULTS.times,S.profile.times||{});
+  S.profile=normProfile(await store.getProfile());
   await loadDay(S.date);
   S.locked=!!S.profile.pin;
+  S.g={state:gget('on')==='1'?(tokenOk()?'idle':'auth'):'off',last:+gget('last')||0,err:''};
+  if(ret){S.tab='ajustes';if(ret.error)S.notice=ret.error==='access_denied'?'Você cancelou a conexão com o Google.':'Não consegui conectar ao Google ('+ret.error+').'}
   render();
+  if(gget('on')==='1'&&tokenOk())syncNow(false);
 })();
 </script>
 </body></html>
