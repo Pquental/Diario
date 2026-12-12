@@ -120,6 +120,43 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute
 .langmenu button{display:flex;align-items:center;gap:10px;padding:10px;border:0;background:transparent;border-radius:8px;font:inherit;font-size:15px;color:var(--ink);text-align:left;cursor:pointer}
 .langmenu button.on{background:var(--accent-soft);font-weight:600}
 .langmenu .fl{font-size:22px}
+
+.wkhead{display:flex;align-items:center;gap:10px}
+.wkhead h1{font-size:20px;margin:0}
+.wkic{width:40px;height:40px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.wkic svg{width:22px;height:22px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+.sic{width:34px;height:34px;flex:none}.sic svg,.dic svg{width:100%;height:100%}
+.s-cal{color:#E2703A}.s-sl{color:#6E6BD6}.s-en{color:#D19B00}.s-st{color:var(--accent)}.s-cal2{color:var(--accent)}
+.smain{min-width:0}.sval{font-family:var(--display);font-size:24px;font-weight:700;line-height:1.1}
+.sunit{font-size:12px;color:var(--muted)}
+.chartc{padding-bottom:10px}.ctitle{margin:0}
+.legend{display:flex;align-items:center;gap:6px}.legend i{width:14px;border-top:2px dashed var(--muted)}
+.cplot{position:relative;padding-left:40px}
+.cgrid{position:absolute;left:40px;right:0;top:0}
+.gl{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.gl span{position:absolute;left:-40px;top:-8px;width:34px;text-align:right;font-size:11px;color:var(--muted)}
+.tline{position:absolute;left:0;right:0;border-top:2px dashed var(--muted);opacity:.8}
+.cbars{position:absolute;left:40px;right:0;top:0;display:flex;align-items:flex-end;gap:6px}
+.bc{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bc i{display:block;width:100%;max-width:34px;border-radius:6px 6px 0 0;background:var(--accent)}
+.bc i.over{background:var(--over)}
+.bv{font-size:11px;font-weight:600;margin-bottom:3px;background:var(--surface);padding:0 2px;border-radius:4px;position:relative;z-index:1}
+.clabs{display:flex;gap:6px;margin-left:40px;margin-top:6px}
+.bl{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted);line-height:1.25}
+.sec{margin:6px 2px 0}
+.daycard{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px}
+.dd{display:flex;flex-direction:column;align-items:center;min-width:42px;font-family:var(--display)}
+.dd b{font-size:15px}.dd span{font-size:22px;font-weight:700;line-height:1.1}
+.dsep{align-self:stretch;width:1px;background:var(--line)}
+.dbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;font-size:14px}
+.dl{display:flex;align-items:center;gap:8px}.dic{width:18px;height:18px;flex:none}
+.rec{display:inline-flex;align-items:center;gap:4px;padding:4px 10px 4px 6px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;flex:none}
+.rec svg{width:14px;height:14px}
+.hint{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--accent-soft);border:1px solid var(--line);font-size:13px}
+.hic{width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;flex:none}.hic svg{width:18px;height:18px}
+@media (max-width:440px){.recT{display:none}.rec{padding:5px;align-self:flex-start}}
 </style>
 </head><body>
 <div id="app"><div class="wrap"><div class="card muted">…</div></div></div>
@@ -166,6 +203,16 @@ const UI={
   wb_sleep_ph:['ex.: 6,5','e.g. 6.5','p. ej.: 6,5'],
   wb_sleepq:['Qualidade do sono (1 ruim, 5 ótima)','Sleep quality (1 poor, 5 great)','Calidad del sueño (1 mala, 5 excelente)'],
   wb_energy:['Energia hoje (1 muito baixa, 5 ótima)','Energy today (1 very low, 5 great)','Energía hoy (1 muy baja, 5 excelente)'],
+  wk_title:['Resumo da semana','Your weekly overview','Resumen de la semana'],
+  prev_week:['Semana anterior','Previous week','Semana anterior'],next_week:['Próxima semana','Next week','Semana siguiente'],
+  avg_cal:['Calorias médias','Average calories','Calorías medias'],unit_day:['kcal / dia','kcal / day','kcal / día'],
+  avg_sleep:['Sono médio','Average sleep','Sueño medio'],unit_sleep:['h por sono','h per sleep','h por sueño'],
+  avg_energy:['Energia média','Average energy','Energía media'],avg_stress:['Estresse médio','Average stress','Estrés medio'],
+  cal_trend:['Calorias na semana','Calories trend','Tendencia de calorías'],
+  dc_quality:['Qualidade {n}/5','Quality {n}/5','Calidad {n}/5'],dc_energy:['Energia {n}/5','Energy {n}/5','Energía {n}/5'],dc_stress:['Estresse {n}/5','Stress {n}/5','Estrés {n}/5'],
+  recorded:['Registrado','Recorded','Registrado'],
+  no_days:['Nenhum registro nesta semana ainda.','No entries this week yet.','Aún no hay registros esta semana.'],
+  wk_hint:['Continue assim! Com mais registros dá para encontrar padrões nos seus hábitos.','Keep going! With more entries we can find interesting patterns in your habits.','¡Sigue así! Con más registros podremos encontrar patrones en tus hábitos.'],
   wb_stress:['Estresse hoje (1 calmo, 5 muito estresse)','Stress today (1 calm, 5 very stressed)','Estrés hoy (1 tranquilo, 5 mucho estrés)'],
   save_as:['Salvar como','Save as','Guardar como'],
   as_extra:['Extra, fora do plano','Extra, off plan','Extra, fuera del plan'],
@@ -554,27 +601,60 @@ function weekReport(keys){
   }).join('\n');
   return t('rep_head',{a:dloc(keys[0]),b:dloc(keys[6])})+'\n'+lines+'\n'+t('rep_bal',{n,s:(bal>=0?'+':'')+r0(bal)});
 }
+const IC={
+  flame:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.6 2.2c.3 3-1.2 4.6-2.7 6.3C8.5 10.1 7 11.8 7 14.6A5.2 5.2 0 0 0 12 20a5.2 5.2 0 0 0 5-5.4c0-2-.9-3.4-1.9-4.6-.2 1.2-.8 2-1.6 2.4.6-3.5-.1-7.6-.9-10.2zM12 19a2.6 2.6 0 0 1-2.5-2.7c0-1.3.8-2 1.7-3 .6.8 1 1.200 1.3 2 .6-.3 1-.9 1.100-1.600.5.8.9 1.500.9 2.400A2.500 2.500 0 0 1 12 19z"/></svg>',
+  bed:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 6h2v8h14v-3a3 3 0 0 0-3-3h-5v6H5V6zm0 10h18v4h-2v-2H5v2H3v-4zm4.500-6.800a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.500 2 5 13.500h5.500L9.500 22 19 10h-5.800L13.500 2z"/></svg>',
+  lotus:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3c1.800 2.200 2.800 4.400 2.800 6.600 0 2-1 3.800-2.800 5.200-1.800-1.400-2.800-3.200-2.800-5.200C9.200 7.400 10.200 5.200 12 3zM3 9c2.800.1 5 1.200 6.200 3.200-.8 2.400-2.600 4-5.200 4.600C2.600 14.400 2.200 12 3 9zm18 0c.8 3 .4 5.400-1 7.800-2.600-.6-4.400-2.200-5.200-4.600C16 10.200 18.200 9.100 21 9zM12 16.800c2 1.600 4.300 2.400 7 2.200-1.800 1.600-4.200 2.400-7 2.400s-5.200-.8-7-2.400c2.700.2 5-.6 7-2.200z"/></svg>',
+  fork:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2v7a2 2 0 0 1-1.500 1.900V22h-2V10.900A2 2 0 0 1 2 9V2h1.500v5.500H5V2h1.500v5.500H8V2H7zm0 0M15 2c2.500 0 4.500 2.900 4.500 7 0 2.200-.9 3.500-2 4V22h-2V2z"/></svg>',
+  cal:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 2h2v2h6V2h2v2h3v18H4V4h3V2zm-1 8v10h12V10H6zm2 2h3v3H8v-3z"/></svg>',
+  check:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9.500 16.200 5.800 12.500l-1.400 1.400 5.100 5.100L20 8.500l-1.400-1.400z"/></svg>',
+  info:'<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 10h2v8h-2v-8zm0-4h2v2h-2V6z"/></svg>'
+};
+function avgOf(vals){const v=vals.filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((a,b)=>a+b,0)/v.length:null}
+const fmtAvg=(v,d)=>v==null?'–':(Math.round(v*Math.pow(10,d))/Math.pow(10,d)).toLocaleString(LANGS[LI].loc,{maximumFractionDigits:d});
+function niceTicks(max){
+  const step=max<=600?200:max<=1500?500:max<=3000?1000:2000;
+  const top=Math.ceil(max/step)*step;const a=[];for(let v=0;v<=top;v+=step)a.push(v);return a;
+}
+function weekHeader(keys){
+  return `<div class="wkhead"><div class="wkic">${IC.cal}</div><div class="grow"><h1>${esc(t('wk_title'))}</h1><div class="small muted">${esc(dloc(keys[0],{day:'2-digit',month:'short'}))} – ${esc(dloc(keys[6],{day:'2-digit',month:'short'}))}</div></div>
+    <button class="iconbtn" data-act="prevWeek" aria-label="${esc(t('prev_week'))}">‹</button><button class="iconbtn" data-act="nextWeek" aria-label="${esc(t('next_week'))}">›</button></div>`;
+}
 function viewSemana(){
-  const keys=S.weekKeys||[];if(!keys.length)return dateBar()+`<div class="card muted">${esc(t('loading_week'))}</div>`;
-  const T=cfg().targets;const rows=keys.map(k=>({k,t:dayTotals(S.days[k]),has:Object.keys(S.days[k].meals).length||S.days[k].extras.length}));
-  const max=Math.max(T.kcal*1.25,...rows.map(r=>r.t.kcal),1);
-  let bal=0,n=0;rows.forEach(r=>{if(r.has){bal+=r.t.kcal-T.kcal;n++}});
-  const PH=120;
-  const bars=rows.map(r=>`<div class="bcol"><i class="${r.t.kcal>T.kcal?'over':''}" style="height:${r.has?Math.max(2,Math.round(r.t.kcal/max*PH)):0}px"></i></div>`).join('');
-  const labs=rows.map(r=>`<div class="lcol"><span class="num">${r.has?r0(r.t.kcal):'–'}</span><span>${esc(dloc(r.k,{weekday:'narrow'}))}</span></div>`).join('');
+  const keys=S.weekKeys||[];if(!keys.length)return `<div class="card muted">${esc(t('loading_week'))}</div>`;
+  const T=cfg().targets;
+  const rows=keys.map(k=>{const d=S.days[k];return{k,w:d.wellbeing||{},t:dayTotals(d),has:!!(Object.keys(d.meals).length||d.extras.length)}});
+  const logged=rows.filter(r=>r.has);
+  const aCal=avgOf(logged.map(r=>r.t.kcal)),aSl=avgOf(rows.map(r=>r.w.sleep)),aEn=avgOf(rows.map(r=>r.w.energy)),aSt=avgOf(rows.map(r=>r.w.stress));
+  const stat=(cls,ic,label,val,unit)=>`<div class="stat"><div class="sic ${cls}">${IC[ic]}</div><div class="smain"><div class="small muted">${esc(label)}</div><div class="sval num">${esc(val)}</div><div class="sunit">${esc(unit)}</div></div></div>`;
+  const stats=`<div class="stats">${stat('s-cal','flame',t('avg_cal'),fmtAvg(aCal,0),t('unit_day'))}${stat('s-sl','bed',t('avg_sleep'),fmtAvg(aSl,1),t('unit_sleep'))}${stat('s-en','bolt',t('avg_energy'),fmtAvg(aEn,1),'/ 5')}${stat('s-st','lotus',t('avg_stress'),fmtAvg(aSt,1),'/ 5')}</div>`;
+  /* gráfico de calorias */
+  const maxV=Math.max(T.kcal,...rows.map(r=>r.t.kcal),1);const ticks=niceTicks(maxV);const top=ticks[ticks.length-1];const PH=150;
+  let bal=0;logged.forEach(r=>bal+=r.t.kcal-T.kcal);
+  const balTxt=logged.length?(bal>0?t('bal_over',{n:r0(bal)}):t('bal_under',{n:r0(Math.abs(bal))})):t('bal_none');
+  const grid=ticks.map(v=>`<div class="gl" style="bottom:${Math.round(v/top*PH)}px"><span class="num">${v.toLocaleString(LANGS[LI].loc)}</span></div>`).join('');
+  const bars=rows.map(r=>{const h=r.has?Math.max(3,Math.round(r.t.kcal/top*PH)):0;
+    return `<div class="bc"><div class="bv num">${r.has?r0(r.t.kcal).toLocaleString(LANGS[LI].loc):'–'}</div><i class="${r.t.kcal>T.kcal?'over':''}" style="height:${h}px"></i></div>`}).join('');
+  const labs=rows.map(r=>`<div class="bl"><span>${esc(dloc(r.k,{weekday:'short'}))}</span><span class="num">${esc(dloc(r.k,{day:'2-digit'}))}</span></div>`).join('');
+  const tl=Math.round(T.kcal/top*PH);
+  const chart=`<div class="card chartc"><div class="row between"><h2 class="ctitle">${esc(t('cal_trend'))}</h2><span class="small muted legend"><i></i>${esc(t('daily_goal',{n:T.kcal}))}</span></div>
+    <div class="small ${bal>0?'status over':'status'}" style="margin:2px 0 8px">${esc(balTxt)}</div>
+    <div role="img" aria-label="${esc(t('chart_aria'))}"><div class="cplot" style="height:${PH+22}px"><div class="cgrid" style="height:${PH}px;margin-top:22px">${grid}<div class="tline" style="bottom:${tl}px"></div></div><div class="cbars" style="height:${PH+22}px">${bars}</div></div>
+    <div class="clabs">${labs}</div></div></div>`;
+  /* cartões por dia */
+  const dayRows=rows.filter(r=>r.has||r.w.sleep!=null||r.w.sleepQ||r.w.energy||r.w.stress);
+  const line=(ic,cls,txt)=>txt?`<div class="dl"><span class="dic ${cls}">${IC[ic]}</span><span>${txt}</span></div>`:'';
+  const cards=dayRows.length?dayRows.map(r=>{const w=r.w;
+    const l1=[w.sleep!=null?esc(w.sleep)+' h':'',w.sleepQ?esc(t('dc_quality',{n:w.sleepQ})):''].filter(Boolean).join(' · ');
+    const l2=[w.energy?esc(t('dc_energy',{n:w.energy})):'',w.stress?esc(t('dc_stress',{n:w.stress})):''].filter(Boolean).join(' · ');
+    const l3=r.has?r0(r.t.c)+' g '+esc(t('th_carb').toLowerCase())+' · '+r0(r.t.kcal).toLocaleString(LANGS[LI].loc)+' kcal':'';
+    return `<div class="daycard"><div class="dd"><b>${esc(dloc(r.k,{weekday:'short'}))}</b><span class="num">${esc(dloc(r.k,{day:'2-digit'}))}</span></div><div class="dsep"></div><div class="dbody">${line('bed','s-sl',l1)}${line('bolt','s-en',l2)}${line('fork','s-cal2',l3)}</div>${r.has?`<span class="rec" role="img" aria-label="${esc(t('recorded'))}">${IC.check}<span class="recT">${esc(t('recorded'))}</span></span>`:''}</div>`}).join('')
+    :`<div class="card muted small">${esc(t('no_days'))}</div>`;
+  const hint=logged.length<5?`<div class="hint"><span class="hic">${IC.info}</span><span>${esc(t('wk_hint'))}</span></div>`:'';
   const rep=weekReport(keys);
-  const trs=rows.map(r=>{const w=S.days[r.k].wellbeing||{};
-    return `<tr><td>${esc(dloc(r.k,{weekday:'short',day:'2-digit'}))}</td><td class="num">${w.sleep!=null?w.sleep+' h':'–'}</td><td class="num">${w.sleepQ?w.sleepQ+'/5':'–'}</td><td class="num">${w.energy?w.energy+'/5':'–'}</td><td class="num">${w.stress?w.stress+'/5':'–'}</td><td class="num">${r.has?r0(r.t.c)+' g':'–'}</td><td class="num">${r.has?r0(r.t.kcal):'–'}</td></tr>`}).join('');
-  const wbTable=`<div class="card"><h2>${esc(t('wb_table_title'))}</h2><div style="overflow-x:auto;margin-top:8px"><table class="wb"><thead><tr><th>${esc(t('th_day'))}</th><th>${esc(t('th_sleep'))}</th><th>${esc(t('th_q'))}</th><th>${esc(t('th_energy'))}</th><th>${esc(t('th_stress'))}</th><th>${esc(t('th_carb'))}</th><th>kcal</th></tr></thead><tbody>${trs}</tbody></table></div>
-    <div class="small muted" style="margin-top:8px">${esc(t('wb_note'))}</div></div>`;
-  const balTxt=n?(bal>0?t('bal_over',{n:r0(bal)}):t('bal_under',{n:r0(Math.abs(bal))})):t('bal_none');
-  return dateBar()+`<div class="card"><h2>${esc(t('week_until',{d:dloc(S.date,{day:'numeric',month:'short'})}))}</h2>
-    <div class="row between" style="margin-top:8px"><span class="muted small">${esc(t('daily_goal',{n:T.kcal}))}</span>
-    <b class="${bal>0?'status over':'status'}">${esc(balTxt)}</b></div>
-    <div role="img" aria-label="${esc(t('chart_aria'))}"><div class="plot" style="height:${PH}px"><div class="line" style="bottom:${Math.round(T.kcal/max*PH)}px"></div>${bars}</div><div class="labs">${labs}</div></div>
-    <div class="small muted" style="margin-top:6px">${esc(t('chart_note'))}</div></div>
-    ${wbTable}
-    <div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>${esc(t('report_title'))}</h2>
+  return weekHeader(keys)+stats+chart+`<h2 class="sec">${esc(t('wb_table_title'))}</h2>`+cards+hint+
+    `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>${esc(t('report_title'))}</h2>
     <textarea id="rep" readonly>${esc(rep)}</textarea>
     <button class="btn primary" data-act="copyReport">${esc(t('copy_report'))}</button><div id="repmsg" class="small muted"></div></div>`;
 }
@@ -736,6 +816,8 @@ async function saveEntries(entries,src){
 /* ---------- ações ---------- */
 const act={
   async tab(a){S.tab=a;S.openMeal=null;if(a==='semana'){S.weekKeys=null;render();S.weekKeys=await weekData()}render();window.scrollTo(0,0)},
+  async prevWeek(){S.date=addDays(S.date,-7);await loadDay(S.date);S.weekKeys=await weekData();render()},
+  async nextWeek(){S.date=addDays(S.date,7);await loadDay(S.date);S.weekKeys=await weekData();render()},
   async prevDay(){S.date=addDays(S.date,-1);S.openMeal=null;await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData();render()},
   async nextDay(){S.date=addDays(S.date,1);S.openMeal=null;await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData();render()},
   async today(){S.date=keyOf(new Date());S.openMeal=null;await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData();render()},
