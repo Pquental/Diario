@@ -164,6 +164,8 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute
 .wsvg .wd{fill:var(--accent);stroke:var(--surface);stroke-width:1.5}
 .wsvg .wt{fill:var(--muted);font-size:10px;font-family:var(--font)}
 .wsvg .wv{fill:var(--ink);font-weight:600}
+.ins{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.ins li::marker{color:var(--accent)}
 </style>
 </head><body>
 <div id="app"><div class="wrap"><div class="card muted">…</div></div></div>
@@ -318,6 +320,55 @@ const UI={
   err_save_set:['Não consegui salvar as configurações agora.','I could not save the settings right now.','No pude guardar los ajustes ahora.']
 };
 const t=(k,v)=>{let s=(UI[k]||[k,k,k])[LI]||k;if(v)for(const x in v)s=s.split('{'+x+'}').join(String(v[x]));return s};
+const UI_RP={
+  rp_title:['Relatório do diário alimentar','Food diary report','Informe del diario de alimentación'],
+  rp_chip:['{n} semanas','{n} weeks','{n} semanas'],
+  rp_period:['Últimos {n} dias','Last {n} days','Últimos {n} días'],
+  rp_ins_title:['O que seus dados mostram','What your data shows','Qué muestran tus datos'],
+  rp_pdf_title:['Relatório em PDF','PDF report','Informe en PDF'],
+  rp_pdf_note:['Inclui gráficos, o que os seus dados mostram (no mesmo período escolhido acima) e uma página com a tabela dia a dia para levar à nutricionista.','Includes charts, what your data shows (for the period chosen above) and a page with a day-by-day table to take to the nutritionist.','Incluye gráficos, lo que muestran tus datos (en el período elegido arriba) y una página con la tabla día a día para llevar a la nutricionista.'],
+  rp_make:['Gerar PDF','Create PDF','Crear PDF'],rp_busy:['Gerando o PDF…','Creating the PDF…','Creando el PDF…'],
+  rp_ready:['PDF pronto.','PDF ready.','PDF listo.'],rp_open:['Abrir PDF','Open PDF','Abrir PDF'],
+  rp_fail:['Não consegui gerar o PDF agora. Tente de novo.','I could not create the PDF now. Try again.','No pude crear el PDF ahora. Inténtalo de nuevo.'],
+  rp_text:['Versão em texto (7 dias, para copiar)','Text version (7 days, to copy)','Versión en texto (7 días, para copiar)'],
+  rp_disc:['Estas são observações feitas a partir dos seus registros. Não são diagnóstico nem orientação médica ou nutricional. Converse com seus profissionais de saúde antes de mudar tratamento ou alimentação.','These are observations from your own entries. They are not a diagnosis or medical or nutritional advice. Talk to your health professionals before changing treatment or diet.','Son observaciones a partir de tus registros. No son un diagnóstico ni consejo médico o nutricional. Habla con tus profesionales de la salud antes de cambiar tratamiento o alimentación.'],
+  rp_few:['Ainda há poucos dados ({n} dias com registro). As observações ficam mais confiáveis a partir de 14 dias.','Still little data ({n} days logged). Observations become more reliable from 14 days.','Aún hay pocos datos ({n} días con registro). Las observaciones son más fiables a partir de 14 días.'],
+  rp_none:['Nenhum dia com registro neste período.','No logged days in this period.','Ningún día con registro en este período.'],
+  in_cal:['Calorias: média de {k} kcal por dia em {n} dias registrados (meta {t}).','Calories: average of {k} kcal per day over {n} logged days (target {t}).','Calorías: media de {k} kcal por día en {n} días registrados (meta {t}).'],
+  in_cal_o:['{o} desses dias passaram da meta.','{o} of those days went over the target.','{o} de esos días superaron la meta.'],
+  in_cal_0:['Nenhum desses dias passou da meta.','None of those days went over the target.','Ninguno de esos días superó la meta.'],
+  in_prot:['Proteína: média de {p} g por dia (meta {t} g). A meta foi atingida em {a} de {n} dias.','Protein: average of {p} g per day (target {t} g). The target was reached on {a} of {n} days.','Proteína: media de {p} g por día (meta {t} g). La meta se alcanzó en {a} de {n} días.'],
+  in_macros:['Carboidrato: média de {c} g (meta {ct} g). Gordura: média de {f} g (meta {ft} g).','Carbohydrate: average {c} g (target {ct} g). Fat: average {f} g (target {ft} g).','Carbohidrato: media de {c} g (meta {ct} g). Grasa: media de {f} g (meta {ft} g).'],
+  in_partial:['{n} dia(s) com menos de 3 refeições registradas. Podem estar incompletos e puxar a média para baixo.','{n} day(s) with fewer than 3 meals logged. They may be incomplete and pull the average down.','{n} día(s) con menos de 3 comidas registradas. Pueden estar incompletos y bajar la media.'],
+  in_extra:['Fora do plano: {k} kcal no total ({pct}% das calorias registradas). Maiores itens: {list}.','Off plan: {k} kcal in total ({pct}% of logged calories). Biggest items: {list}.','Fuera del plan: {k} kcal en total ({pct}% de las calorías registradas). Elementos mayores: {list}.'],
+  in_extra_0:['Nenhum item fora do plano registrado.','No off-plan items logged.','Ningún elemento fuera del plan registrado.'],
+  in_burn:['Gasto médio de {b} kcal por dia (Apple Watch) e saldo médio de {s} kcal por dia, nos {n} dias com comida e gasto registrados. O relógio estima o gasto, então use como referência.','Average burned: {b} kcal per day (Apple Watch) and average balance {s} kcal per day, over the {n} days with both food and burned logged. The watch estimates burned calories, so use it as a guide.','Gasto medio de {b} kcal por día (Apple Watch) y saldo medio de {s} kcal por día, en los {n} días con comida y gasto registrados. El reloj estima el gasto, úsalo como referencia.'],
+  in_w:['Peso: de {a} kg para {b} kg em {d} dias ({dir} de {n} kg, cerca de {w} kg por semana). O peso varia de um dia para o outro, então vale olhar a tendência de várias semanas.','Weight: from {a} kg to {b} kg over {d} days ({dir} of {n} kg, about {w} kg per week). Weight varies from day to day, so look at the trend over several weeks.','Peso: de {a} kg a {b} kg en {d} días ({dir} de {n} kg, unos {w} kg por semana). El peso varía de un día a otro, así que conviene mirar la tendencia de varias semanas.'],
+  in_w_down:['queda','drop','bajada'],in_w_up:['aumento','rise','subida'],
+  in_w_same:['Peso estável: de {a} kg para {b} kg em {d} dias.','Stable weight: from {a} kg to {b} kg over {d} days.','Peso estable: de {a} kg a {b} kg en {d} días.'],
+  in_w_few:['Peso: registre em pelo menos 2 semanas diferentes para ver a tendência.','Weight: log it in at least 2 different weeks to see the trend.','Peso: regístralo en al menos 2 semanas distintas para ver la tendencia.'],
+  in_sleep:['Sono: média de {h} h por sono principal, com {s} dia(s) abaixo de 6 h.','Sleep: average of {h} h per main sleep, with {s} day(s) under 6 h.','Sueño: media de {h} h por sueño principal, con {s} día(s) por debajo de 6 h.'],
+  in_s_en:['Energia média: {ea}/5 nos dias com menos de 6 h de sono (n={a}), contra {eb}/5 nos dias com 6 h ou mais (n={b}).','Average energy: {ea}/5 on days with under 6 h of sleep (n={a}) versus {eb}/5 on days with 6 h or more (n={b}).','Energía media: {ea}/5 en días con menos de 6 h de sueño (n={a}) frente a {eb}/5 en días con 6 h o más (n={b}).'],
+  in_s_carb:['Carboidrato médio: {ca} g nos dias com menos de 6 h de sono, contra {cb} g nos dias com 6 h ou mais.','Average carbohydrate: {ca} g on days with under 6 h of sleep versus {cb} g on days with 6 h or more.','Carbohidrato medio: {ca} g en días con menos de 6 h de sueño frente a {cb} g en días con 6 h o más.'],
+  in_assoc:['Isso compara os seus registros e não prova que uma coisa causa a outra.','This compares your entries and does not prove that one thing causes the other.','Esto compara tus registros y no prueba que una cosa cause la otra.'],
+  in_wb:['Médias de bem-estar:','Wellbeing averages:','Medias de bienestar:'],
+  in_wb_e:['energia {n}/5','energy {n}/5','energía {n}/5'],in_wb_s:['estresse {n}/5','stress {n}/5','estrés {n}/5'],in_wb_q:['qualidade do sono {n}/5','sleep quality {n}/5','calidad del sueño {n}/5'],
+  pdf_for_you:['Para você','For you','Para ti'],pdf_for_nutri:['Para a nutricionista','For the nutritionist','Para la nutricionista'],
+  pdf_period:['Período: {a} a {b} ({n} dias)','Period: {a} to {b} ({n} days)','Período: {a} a {b} ({n} días)'],
+  pdf_gen:['Gerado em {d}','Created on {d}','Creado el {d}'],
+  pdf_targets:['Metas diárias: {k} kcal, {p} g de proteína, {c} g de carboidrato, {f} g de gordura.','Daily targets: {k} kcal, {p} g protein, {c} g carbohydrate, {f} g fat.','Metas diarias: {k} kcal, {p} g de proteína, {c} g de carbohidrato, {f} g de grasa.'],
+  pdf_logged:['{n} de {m} dias com registro.','{n} of {m} days with entries.','{n} de {m} días con registro.'],
+  ch_cal:['Calorias por dia (linha tracejada: meta)','Calories per day (dashed line: target)','Calorías por día (línea de puntos: meta)'],
+  ch_weight:['Peso (kg)','Weight (kg)','Peso (kg)'],ch_weight_few:['Peso: registros insuficientes para o gráfico.','Weight: not enough entries for the chart.','Peso: registros insuficientes para el gráfico.'],
+  ch_sleep:['Horas de sono por dia','Hours of sleep per day','Horas de sueño por día'],
+  ch_wb:['Energia e estresse por dia (1 a 5)','Energy and stress per day (1 to 5)','Energía y estrés por día (1 a 5)'],
+  lg_energy:['Energia','Energy','Energía'],lg_stress:['Estresse','Stress','Estrés'],
+  pdf_nutri_note:['Registros do período, dia a dia. Valores nutricionais aproximados e informações digitadas manualmente.','Entries for the period, day by day. Nutritional values are approximate and information was typed manually.','Registros del período, día a día. Valores nutricionales aproximados e información escrita manualmente.'],
+  tb_date:['Data','Date','Fecha'],tb_f:['G (g)','F (g)','G (g)'],tb_burn:['Gasto','Burned','Gasto'],tb_sleep:['Sono h','Sleep h','Sueño h'],tb_en:['Energ.','Energy','Energ.'],tb_st:['Estr.','Stress','Estr.'],tb_w:['Peso','Weight','Peso'],tb_meals:['Ref.','Meals','Com.'],
+  pdf_extras:['Itens fora do plano','Off-plan items','Elementos fuera del plan'],
+  pdf_foot:['Diário · {d}','Diary · {d}','Diario · {d}'],pdf_page:['Página {n} de {m}','Page {n} of {m}','Página {n} de {m}']
+};
+Object.assign(UI,UI_RP);
 
 /* ---------- Alimentos: [kcal, proteína g, carboidrato g, gordura g] por 100 g (valores aproximados de tabelas padrão) ---------- */
 const FOODS={
@@ -653,6 +704,7 @@ function weekHeader(keys){
     <button class="iconbtn" data-act="prevWeek" aria-label="${esc(t('prev_week'))}">‹</button><button class="iconbtn" data-act="nextWeek" aria-label="${esc(t('next_week'))}">›</button></div>`;
 }
 function viewSemana(){
+  loadJsPdf().catch(()=>{});
   const keys=S.weekKeys||[];if(!keys.length)return `<div class="card muted">${esc(t('loading_week'))}</div>`;
   const T=cfg().targets;
   const rows=keys.map(k=>{const d=S.days[k];return{k,w:d.wellbeing||{},t:dayTotals(d),has:!!(Object.keys(d.meals).length||d.extras.length)}});
@@ -707,10 +759,7 @@ function viewSemana(){
     :`<div class="card muted small">${esc(t('no_days'))}</div>`;
   const hint=logged.length<5?`<div class="hint"><span class="hic">${IC.info}</span><span>${esc(t('wk_hint'))}</span></div>`:'';
   const rep=weekReport(keys);
-  return weekHeader(keys)+stats+chart+weightCard+`<h2 class="sec">${esc(t('wb_table_title'))}</h2>`+cards+hint+
-    `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>${esc(t('report_title'))}</h2>
-    <textarea id="rep" readonly>${esc(rep)}</textarea>
-    <button class="btn primary" data-act="copyReport">${esc(t('copy_report'))}</button><div id="repmsg" class="small muted"></div></div>`;
+  return weekHeader(keys)+stats+chart+weightCard+`<h2 class="sec">${esc(t('wb_table_title'))}</h2>`+cards+hint+rpCards();
 }
 function viewAjustes(){
   const c=cfg(),T=c.targets;
@@ -857,6 +906,179 @@ function gCard(){
     <div class="row">${!on?`<button class="btn primary grow" data-act="gConnect">${esc(t('g_connect'))}</button>`:`<button class="btn primary grow" data-act="gSync">${esc(t('g_sync'))}</button>${st==='auth'?`<button class="btn" data-act="gConnect">${esc(t('g_reconnect'))}</button>`:''}<button class="btn" data-act="gOff">${esc(t('g_disconnect'))}</button>`}</div></div>`;
 }
 
+/* ---------- Relatório inteligente e PDF ---------- */
+const nf=n=>r0(n).toLocaleString(LANGS[LI].loc);
+const avgA=a=>{const v=a.filter(x=>x!=null&&isFinite(x));return v.length?v.reduce((p,c)=>p+c,0)/v.length:null};
+function rpStats(days){
+  const all=localAll().days,end=keyOf(new Date()),keys=[];
+  for(let i=days-1;i>=0;i--)keys.push(addDays(end,-i));
+  const rows=keys.map(k=>{const d=Object.assign(emptyDay(),all[k]||{});const w=d.wellbeing||{};
+    return{k,d,w,t:dayTotals(d),meals:Object.keys(d.meals||{}).length,has:!!(Object.keys(d.meals||{}).length||(d.extras||[]).length)}});
+  const T=cfg().targets,logged=rows.filter(r=>r.has);
+  const st={rows,logged,T,days,n:logged.length,keys};
+  st.kcal=avgA(logged.map(r=>r.t.kcal));st.p=avgA(logged.map(r=>r.t.p));st.c=avgA(logged.map(r=>r.t.c));st.f=avgA(logged.map(r=>r.t.f));
+  st.over=logged.filter(r=>r.t.kcal>T.kcal).length;st.protHit=logged.filter(r=>r.t.p>=T.p).length;
+  st.partial=logged.filter(r=>r.meals<3).length;
+  const ex={};let exK=0,allK=0;logged.forEach(r=>{allK+=r.t.kcal;(r.d.extras||[]).forEach(e=>{exK+=e.kcal||0;const n=extraName(e)||'?';ex[n]=(ex[n]||0)+(e.kcal||0)})});
+  st.exK=exK;st.allK=allK;st.exTop=Object.entries(ex).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  st.burn=avgA(rows.map(r=>r.w.burned));const both=rows.filter(r=>r.has&&r.w.burned);st.bothN=both.length;st.net=avgA(both.map(r=>r.t.kcal-r.w.burned));
+  st.wts=rows.filter(r=>r.w.weight).map(r=>({k:r.k,w:r.w.weight}));
+  st.sleep=avgA(rows.map(r=>r.w.sleep));st.shortSleep=rows.filter(r=>r.w.sleep!=null&&r.w.sleep<6).length;
+  st.en=avgA(rows.map(r=>r.w.energy));st.str=avgA(rows.map(r=>r.w.stress));st.sq=avgA(rows.map(r=>r.w.sleepQ));
+  return st;
+}
+function rpInsights(st){
+  const out=[],T=st.T,f1=v=>fmtAvg(v,1);
+  if(!st.n)return [t('rp_none')];
+  if(st.n<14)out.push(t('rp_few',{n:st.n}));
+  out.push(t('in_cal',{k:nf(st.kcal),n:st.n,t:T.kcal})+' '+(st.over?t('in_cal_o',{o:st.over}):t('in_cal_0')));
+  out.push(t('in_prot',{p:nf(st.p),t:T.p,a:st.protHit,n:st.n}));
+  out.push(t('in_macros',{c:nf(st.c),ct:T.c,f:nf(st.f),ft:T.f}));
+  if(st.partial)out.push(t('in_partial',{n:st.partial}));
+  out.push(st.exK>0?t('in_extra',{k:nf(st.exK),pct:st.allK?r0(st.exK/st.allK*100):0,list:st.exTop.map(x=>x[0]+' '+nf(x[1])+' kcal').join(', ')}):t('in_extra_0'));
+  if(st.bothN)out.push(t('in_burn',{b:nf(st.burn),s:(st.net>0?'+':st.net<0?'-':'')+Math.abs(r0(st.net)).toLocaleString(LANGS[LI].loc),n:st.bothN}));
+  const W=st.wts;
+  if(W.length>=2&&(fromKey(W[W.length-1].k)-fromKey(W[0].k))>=6*864e5){
+    const a=W[0],b=W[W.length-1],dd=Math.round((fromKey(b.k)-fromKey(a.k))/864e5),diff=b.w-a.w;
+    const p={a:f1(a.w),b:f1(b.w),d:dd,n:f1(Math.abs(diff)),w:f1(Math.abs(diff)/dd*7)};
+    out.push(Math.abs(diff)<0.2?t('in_w_same',p):t('in_w',Object.assign(p,{dir:diff<0?t('in_w_down'):t('in_w_up')})));
+  }else out.push(t('in_w_few'));
+  if(st.sleep!=null){
+    out.push(t('in_sleep',{h:f1(st.sleep),s:st.shortSleep}));
+    const sh=st.rows.filter(r=>r.w.sleep!=null&&r.w.sleep<6),ok=st.rows.filter(r=>r.w.sleep!=null&&r.w.sleep>=6);
+    const eS=sh.map(r=>r.w.energy).filter(Boolean),eO=ok.map(r=>r.w.energy).filter(Boolean);
+    const cS=sh.filter(r=>r.has).map(r=>r.t.c),cO=ok.filter(r=>r.has).map(r=>r.t.c);
+    let any=false;
+    if(eS.length>=3&&eO.length>=3){out.push(t('in_s_en',{ea:f1(avgA(eS)),a:eS.length,eb:f1(avgA(eO)),b:eO.length}));any=true}
+    if(cS.length>=3&&cO.length>=3){out.push(t('in_s_carb',{ca:nf(avgA(cS)),cb:nf(avgA(cO))}));any=true}
+    if(any)out.push(t('in_assoc'));
+  }
+  const wb=[st.en!=null?t('in_wb_e',{n:f1(st.en)}):'',st.str!=null?t('in_wb_s',{n:f1(st.str)}):'',st.sq!=null?t('in_wb_q',{n:f1(st.sq)}):''].filter(Boolean);
+  if(wb.length)out.push(t('in_wb')+' '+wb.join(', ')+'.');
+  return out;
+}
+async function loadJsPdf(){
+  if(window.jspdf&&window.jspdf.jsPDF)return window.jspdf.jsPDF;
+  await new Promise((res,rej)=>{const s=document.createElement('script');s.src='jspdf.umd.min.js';s.onload=res;s.onerror=()=>rej(new Error('load'));document.head.appendChild(s)});
+  return window.jspdf.jsPDF;
+}
+async function buildPdf(days){
+  const JsPDF=await loadJsPdf();const st=rpStats(days);const T=st.T;
+  const doc=new JsPDF({unit:'mm',format:'a4'});
+  const PW=210,M=15,CW=PW-2*M;let y=M;
+  const P=s=>String(s).replace(/[−–—]/g,'-').replace(/…/g,'...');
+  const ink=[20,35,30],mut=[91,107,101],acc=[14,124,102],red=[179,54,30],grid=[220,228,224],soft=[221,241,234];
+  const txt=(s,x,yy,o)=>doc.text(P(s),x,yy,o);
+  const need=h=>{if(y+h>284){doc.addPage();y=M}};
+  const h2=s=>{need(16);y+=4;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...ink);txt(s,M,y);y+=2;doc.setDrawColor(...acc);doc.setLineWidth(0.7);doc.line(M,y,M+14,y);y+=5};
+  const para=(s,size,color,bold)=>{size=size||10;doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...(color||ink));
+    doc.splitTextToSize(P(s),CW).forEach(l=>{need(size*0.5);txt(l,M,y);y+=size*0.48});y+=1.5};
+  const bul=s=>{doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...ink);
+    const ls=doc.splitTextToSize(P(s),CW-6);need(ls.length*4.8+2);doc.setFillColor(...acc);doc.circle(M+1.3,y-1.2,0.8,'F');
+    ls.forEach(l=>{txt(l,M+5,y);y+=4.8});y+=1.6};
+  const f1=v=>v.toLocaleString(LANGS[LI].loc,{minimumFractionDigits:1,maximumFractionDigits:1});
+  const dm=k=>dloc(k,{day:'2-digit',month:'2-digit'});
+  /* cabeçalho */
+  doc.setFillColor(...acc);doc.rect(0,0,PW,30,'F');
+  doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(18);txt(t('rp_title'),M,14);
+  doc.setFont('helvetica','normal');doc.setFontSize(10);
+  txt(t('pdf_period',{a:dloc(st.keys[0]),b:dloc(st.keys[st.keys.length-1]),n:days}),M,21);
+  txt(t('pdf_gen',{d:dloc(keyOf(new Date()),{day:'2-digit',month:'long',year:'numeric'})}),M,26);
+  y=38;
+  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...mut);
+  para(t('pdf_logged',{n:st.n,m:days})+' '+t('pdf_targets',{k:T.kcal,p:T.p,c:T.c,f:T.f}),9.5,mut);
+  /* quadros de resumo */
+  const boxes=[[t('avg_cal'),st.kcal==null?'-':nf(st.kcal),'kcal'],[t('protein'),st.p==null?'-':nf(st.p),'g'],[t('avg_sleep'),st.sleep==null?'-':f1(st.sleep),'h'],[t('avg_energy'),st.en==null?'-':f1(st.en),'/5'],[t('avg_burned'),st.burn==null?'-':nf(st.burn),'kcal']];
+  need(24);const bw=(CW-4*3)/5;
+  boxes.forEach((b,i)=>{const x=M+i*(bw+3);doc.setFillColor(...soft);doc.roundedRect(x,y,bw,19,2,2,'F');
+    doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...mut);txt(b[0],x+2.5,y+5.5);
+    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(...ink);txt(b[1],x+2.5,y+12.5);
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...mut);txt(b[2],x+2.5,y+16.5)});
+  y+=24;
+  /* o que os dados mostram */
+  h2(t('pdf_for_you')+': '+t('rp_ins_title'));
+  rpInsights(st).forEach(bul);
+  para(t('rp_disc'),8.5,mut);
+  /* gráficos */
+  const chartBox=(title,h)=>{need(h+12);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...ink);txt(title,M,y+3);y+=6;
+    return{x:M+11,y,w:CW-11,h:h-8}};
+  const axis=(c,ticks,top)=>{doc.setLineWidth(0.2);ticks.forEach(v=>{const yy=c.y+c.h-v/top*c.h;doc.setDrawColor(...grid);doc.line(c.x,yy,c.x+c.w,yy);
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...mut);txt(String(v),c.x-1.5,yy+1,{align:'right'})})};
+  const xlabs=(c,keys)=>{const n=keys.length,slot=c.w/n,step=Math.ceil(n/8);doc.setFont('helvetica','normal');doc.setFontSize(6.5);doc.setTextColor(...mut);
+    keys.forEach((k,i)=>{if(i%step===0||i===n-1)txt(dm(k),c.x+(i+0.5)*slot,c.y+c.h+3.5,{align:'center'})})};
+  const barChart=(title,vals,ticks,top,target)=>{
+    const c=chartBox(title,52);axis(c,ticks,top);const n=vals.length,slot=c.w/n,bw=Math.min(slot*0.7,6);
+    vals.forEach((v,i)=>{if(v==null||v<=0)return;const hh=Math.min(v,top)/top*c.h;
+      doc.setFillColor(...(target&&v>target?red:acc));doc.rect(c.x+(i+0.5)*slot-bw/2,c.y+c.h-hh,bw,hh,'F')});
+    if(target){const yy=c.y+c.h-target/top*c.h;doc.setDrawColor(...mut);doc.setLineWidth(0.4);doc.setLineDash([1.6,1.2]);doc.line(c.x,yy,c.x+c.w,yy);doc.setLineDash([])}
+    xlabs(c,st.keys);y+=c.h+8;};
+  const kt=Math.max(T.kcal,...st.rows.map(r=>r.t.kcal),1),kstep=kt<=1500?500:kt<=3000?1000:2000,ktop=Math.ceil(kt/kstep)*kstep;
+  const kticks=[];for(let v=0;v<=ktop;v+=kstep)kticks.push(v);
+  h2(t('pdf_for_you')+': '+t('cal_trend'));
+  barChart(t('ch_cal'),st.rows.map(r=>r.has?r.t.kcal:null),kticks,ktop,T.kcal);
+  /* peso */
+  if(st.wts.length>=2){
+    const c=chartBox(t('ch_weight'),52);const ws=st.wts.map(x=>x.w),lo=Math.floor(Math.min(...ws)-0.5),hi=Math.ceil(Math.max(...ws)+0.5);
+    const mid=(lo+hi)/2;const t0=fromKey(st.keys[0]).getTime(),t1=fromKey(st.keys[st.keys.length-1]).getTime();
+    const X=k=>c.x+(fromKey(k).getTime()-t0)/Math.max(1,t1-t0)*c.w,Y=v=>c.y+(hi-v)/(hi-lo)*c.h;
+    [lo,mid,hi].forEach(v=>{doc.setDrawColor(...grid);doc.setLineWidth(0.2);doc.line(c.x,Y(v),c.x+c.w,Y(v));doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...mut);txt(f1(v),c.x-1.5,Y(v)+1,{align:'right'})});
+    doc.setDrawColor(...acc);doc.setLineWidth(0.8);for(let i=1;i<st.wts.length;i++)doc.line(X(st.wts[i-1].k),Y(st.wts[i-1].w),X(st.wts[i].k),Y(st.wts[i].w));
+    doc.setFillColor(...acc);st.wts.forEach((p,i)=>{doc.circle(X(p.k),Y(p.w),1.1,'F');doc.setFont('helvetica','bold');doc.setFontSize(7.5);doc.setTextColor(...ink);txt(f1(p.w),X(p.k),Y(p.w)-2.2,{align:i===0?'left':i===st.wts.length-1?'right':'center'})});
+    xlabs(c,st.keys);y+=c.h+8;
+  }else{need(8);para(t('ch_weight_few'),9,mut)}
+  /* sono, energia, estresse */
+  if(st.rows.some(r=>r.w.sleep!=null))barChart(t('ch_sleep'),st.rows.map(r=>r.w.sleep),[0,4,8,12],12,0);
+  if(st.rows.some(r=>r.w.energy||r.w.stress)){
+    const c=chartBox(t('ch_wb'),52);const n=st.rows.length,slot=c.w/n;const X=i=>c.x+(i+0.5)*slot,Y=v=>c.y+c.h-(v-0.5)/4.5*c.h;
+    [1,2,3,4,5].forEach(v=>{doc.setDrawColor(...grid);doc.setLineWidth(0.2);doc.line(c.x,Y(v),c.x+c.w,Y(v));doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(...mut);txt(String(v),c.x-1.5,Y(v)+1,{align:'right'})});
+    const series=[['energy',[217,155,0],t('lg_energy')],['stress',[110,107,214],t('lg_stress')]];
+    series.forEach(([key,col],si)=>{let prev=null;doc.setDrawColor(...col);doc.setFillColor(...col);doc.setLineWidth(0.6);
+      st.rows.forEach((r,i)=>{const v=r.w[key];if(!v)return;if(prev)doc.line(X(prev[0]),Y(prev[1]),X(i),Y(v));doc.circle(X(i),Y(v),0.9,'F');prev=[i,v]})});
+    series.forEach(([k,col,lab],i)=>{doc.setFillColor(...col);doc.circle(c.x+c.w-44+i*24,c.y-3.4,1.1,'F');doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...ink);txt(lab,c.x+c.w-41.5+i*24,c.y-2.4)});
+    xlabs(c,st.keys);y+=c.h+8;
+  }
+  /* página da nutricionista */
+  doc.addPage();y=M;
+  doc.setFillColor(...acc);doc.rect(0,0,PW,16,'F');doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(14);txt(t('pdf_for_nutri'),M,10.5);y=22;
+  para(t('pdf_nutri_note'),9,mut);
+  para(t('pdf_period',{a:dloc(st.keys[0]),b:dloc(st.keys[st.keys.length-1]),n:days})+'. '+t('pdf_targets',{k:T.kcal,p:T.p,c:T.c,f:T.f}),9,ink);
+  const cols=[[t('tb_date'),24],['kcal',18],['P (g)',15],['C (g)',15],[t('tb_f'),15],[t('tb_burn'),20],[t('tb_sleep'),15],[t('tb_en'),15],[t('tb_st'),15],[t('tb_w'),17],[t('tb_meals'),11]];
+  const rowH=5.4;
+  const head=()=>{need(rowH+2);doc.setFillColor(...soft);doc.rect(M,y-3.8,CW,rowH,'F');doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...ink);
+    let x=M;cols.forEach((c,i)=>{txt(c[0],i===0?x+1:x+c[1]-1.5,y,{align:i===0?'left':'right'});x+=c[1]});y+=rowH};
+  head();
+  const tr=st.rows.filter(r=>r.has||r.w.sleep!=null||r.w.energy||r.w.stress||r.w.burned||r.w.weight);
+  tr.forEach((r,ri)=>{if(y+rowH>284){doc.addPage();y=M+4;head()}
+    if(ri%2){doc.setFillColor(246,249,247);doc.rect(M,y-3.8,CW,rowH,'F')}
+    const vals=[dloc(r.k,{weekday:'short',day:'2-digit',month:'2-digit'}),r.has?nf(r.t.kcal):'-',r.has?nf(r.t.p):'-',r.has?nf(r.t.c):'-',r.has?nf(r.t.f):'-',r.w.burned?nf(r.w.burned):'-',r.w.sleep!=null?f1(r.w.sleep):'-',r.w.energy?String(r.w.energy):'-',r.w.stress?String(r.w.stress):'-',r.w.weight?f1(r.w.weight):'-',r.has?String(r.meals):'-'];
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...ink);
+    if(r.has&&r.t.kcal>T.kcal)doc.setTextColor(...red);
+    let x=M;cols.forEach((c,i)=>{if(i===1&&r.has&&r.t.kcal>T.kcal)doc.setTextColor(...red);else doc.setTextColor(...ink);txt(vals[i],i===0?x+1:x+c[1]-1.5,y,{align:i===0?'left':'right'});x+=c[1]});y+=rowH});
+  /* itens fora do plano */
+  const exs=[];st.rows.forEach(r=>(r.d.extras||[]).forEach(e=>exs.push([r.k,extraName(e),e.kcal||0,e.g||0])));
+  if(exs.length){h2(t('pdf_extras'));doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...ink);
+    exs.slice(-60).forEach(e=>{need(5);txt(dm(e[0])+'   '+e[1]+(e[3]?' ('+r0(e[3])+' g)':''),M+1,y);txt(nf(e[2])+' kcal',M+CW-1.5,y,{align:'right'});y+=4.6})}
+  /* rodapé */
+  const total=doc.getNumberOfPages();
+  for(let i=1;i<=total;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...mut);
+    txt(t('pdf_foot',{d:dloc(keyOf(new Date()))}),M,291);txt(t('pdf_page',{n:i,m:total}),PW-M,291,{align:'right'})}
+  return{doc,name:'diario-relatorio-'+keyOf(new Date())+'.pdf'};
+}
+function rpCards(){
+  const st=rpStats(S.rp||28);
+  const chips=[14,28,56].map(n=>`<button class="chip ${(S.rp||28)===n?'on':''}" data-act="setRp" data-arg="${n}" aria-pressed="${(S.rp||28)===n}">${esc(t('rp_chip',{n:n/7}))}</button>`).join('');
+  return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>${esc(t('rp_ins_title'))}</h2>
+    <div class="chips">${chips}</div>
+    <ul class="ins">${rpInsights(st).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+    <div class="small muted">${esc(t('rp_disc'))}</div></div>
+  <div class="card" style="display:flex;flex-direction:column;gap:10px"><h2>${esc(t('rp_pdf_title'))}</h2>
+    <div class="small muted">${esc(t('rp_pdf_note'))}</div>
+    <button class="btn primary" data-act="makePdf">${esc(t('rp_make'))}</button><div id="pdfmsg" class="small muted" aria-live="polite"></div>
+    <details><summary class="small muted" style="cursor:pointer">${esc(t('rp_text'))}</summary>
+      <textarea id="rep" readonly style="margin-top:8px">${esc(weekReport(S.weekKeys))}</textarea>
+      <button class="btn" style="margin-top:8px" data-act="copyReport">${esc(t('copy_report'))}</button><div id="repmsg" class="small muted"></div></details></div>`;
+}
+
 /* ---------- salvar extras / substituir refeição ---------- */
 async function saveEntries(entries,src){
   const day=curDay();
@@ -875,6 +1097,19 @@ const act={
   async prevDay(){S.date=addDays(S.date,-1);S.openMeal=null;await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData();render()},
   async nextDay(){S.date=addDays(S.date,1);S.openMeal=null;await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData();render()},
   async today(){S.date=keyOf(new Date());S.openMeal=null;await loadDay(S.date);if(S.tab==='semana')S.weekKeys=await weekData();render()},
+  setRp(n){S.rp=+n;render()},
+  async makePdf(){
+    const msg=$('#pdfmsg');msg.textContent=t('rp_busy');
+    try{
+      const r=await buildPdf(S.rp||28);const blob=r.doc.output('blob');const file=new File([blob],r.name,{type:'application/pdf'});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){
+        try{await navigator.share({files:[file],title:r.name});msg.textContent=t('rp_ready');return}
+        catch(e){if(e&&e.name==='AbortError'){msg.textContent='';return}}
+      }
+      const url=URL.createObjectURL(blob);
+      msg.innerHTML=esc(t('rp_ready'))+' <a href="'+url+'" target="_blank" rel="noopener" download="'+esc(r.name)+'">'+esc(t('rp_open'))+'</a>';
+    }catch(e){console.error(e);msg.textContent=t('rp_fail')}
+  },
   langMenu(){S.langOpen=!S.langOpen;render()},
   setLang(i){LI=+i;try{localStorage.setItem('diario:lang',LANGS[LI].c)}catch(e){}S.langOpen=false;applyLang();render()},
   openMeal(id){S.openMeal=id;S.draft=draftFromDay(id);render()},
